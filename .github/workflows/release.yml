@@ -173,6 +173,11 @@ jobs:
       - name: Crear GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          # El token automático no puede crear la etiqueta cuando el commit trae cambios en
+          # .github/workflows respecto de la última versión (HTTP 403). Si existe el secreto
+          # RELEASE_TOKEN (token personal con Contents y Workflows), se usa ese; si no, el de
+          # RENOMBRAR_TOKEN, y como último recurso el token automático.
+          token: ${{ secrets.RELEASE_TOKEN || secrets.RENOMBRAR_TOKEN || github.token }}
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: "Release ${{ needs.prepare.outputs.tag }}"
