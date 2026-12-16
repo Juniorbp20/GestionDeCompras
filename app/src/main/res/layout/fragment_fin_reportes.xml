@@ -226,6 +226,41 @@
                 app:iconGravity="textStart" />
         </LinearLayout>
 
+        <!-- Ganancia real del negocio (pedidos menos gastos) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardNegocio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/fin_rep_negocio"
+                    android:textAppearance="@style/TextAppearance.App.SectionTitle" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/fin_rep_negocio_ayuda"
+                    android:textAppearance="@style/TextAppearance.App.BodySmall" />
+
+                <LinearLayout
+                    android:id="@+id/layoutNegocio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardLayoutGastosCat"
             android:layout_width="match_parent"

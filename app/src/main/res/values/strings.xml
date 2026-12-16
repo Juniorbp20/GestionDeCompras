@@ -507,6 +507,19 @@
     <string name="fin_importar_abonos_listo">Se importaron %1$d abonos</string>
     <string name="fin_importar">Importar</string>
     <string name="fin_comprobante">Comprobante</string>
+    <string name="fin_rep_negocio">Ganancia del negocio</string>
+    <string name="fin_rep_negocio_ayuda">Pedidos registrados en el periodo, menos los gastos de Finanzas</string>
+    <string name="fin_rep_neg_ventas">Ventas a clientes</string>
+    <string name="fin_rep_neg_costo">Costo de la mercancía</string>
+    <string name="fin_rep_neg_ganancia">Ganancia de los pedidos</string>
+    <string name="fin_rep_neg_margen">Margen %1$s %%</string>
+    <string name="fin_rep_neg_gastos">Gastos del periodo</string>
+    <string name="fin_rep_neg_neta">Ganancia neta</string>
+    <string name="fin_rep_neg_cobrado">Cobrado en el periodo</string>
+    <plurals name="fin_rep_neg_pedidos">
+        <item quantity="one">%1$d pedido</item>
+        <item quantity="other">%1$d pedidos</item>
+    </plurals>
     <string name="fin_aviso_presupuesto_alerta">Guardado. Llevas el %1$s %% del presupuesto de %2$s (límite %3$s)</string>
     <string name="fin_aviso_presupuesto_excedido">Guardado. Superaste el presupuesto de %1$s: %2$s de %3$s</string>
     <string name="fin_monto">Monto</string>

@@ -23,6 +23,7 @@ import com.example.gestiondecompras.databinding.FragmentFinReportesBinding;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.servicios.FinanzasServicio;
+import com.example.gestiondecompras.utils.Dinero;
 import com.example.gestiondecompras.utils.ExportadorCsv;
 import com.example.gestiondecompras.utils.finanzas.Periodo;
 import com.example.gestiondecompras.utils.finanzas.ReporteFinancieroPdf;
@@ -143,6 +144,7 @@ public class ReportesFragment extends Fragment {
         boolean vacio = r.cantidad == 0;
         binding.tvRepVacio.setVisibility(vacio ? View.VISIBLE : View.GONE);
 
+        llenarNegocio(r.negocio);
         llenarCategorias(binding.layoutGastosCat, r.gastosPorCategoria, r.gastos);
         binding.cardLayoutGastosCat.setVisibility(r.gastosPorCategoria.isEmpty() ? View.GONE : View.VISIBLE);
         llenarCategorias(binding.layoutIngresosCat, r.ingresosPorCategoria, r.ingresos);
@@ -183,6 +185,26 @@ public class ReportesFragment extends Fragment {
                     UiFinanzas.moneda(m.monto), R.color.error_color, false);
         }
         binding.cardLayoutMayores.setVisibility(r.mayoresGastos.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** Ventas, costo y ganancia de los pedidos del rango, lo cobrado y la ganancia neta tras los gastos. */
+    private void llenarNegocio(FinanzasServicio.ResumenNegocio n) {
+        LinearLayout c = binding.layoutNegocio;
+        c.removeAllViews();
+        boolean hayDatos = n.pedidos > 0 || Dinero.esPositivo(n.cobrado) || Dinero.esPositivo(n.gastos);
+        binding.cardNegocio.setVisibility(hayDatos ? View.VISIBLE : View.GONE);
+        if (!hayDatos) return;
+        fila(c, getString(R.string.fin_rep_neg_ventas), null,
+                getResources().getQuantityString(R.plurals.fin_rep_neg_pedidos, n.pedidos, n.pedidos),
+                UiFinanzas.moneda(n.ventas), R.color.gray_dark, false);
+        fila(c, getString(R.string.fin_rep_neg_costo), null, null, "- " + UiFinanzas.moneda(n.costo), R.color.gray_dark, false);
+        fila(c, getString(R.string.fin_rep_neg_ganancia), null,
+                getString(R.string.fin_rep_neg_margen, UiFinanzas.porcentaje(n.margen)),
+                UiFinanzas.moneda(n.gananciaBruta), R.color.success_color, false);
+        fila(c, getString(R.string.fin_rep_neg_gastos), null, null, "- " + UiFinanzas.moneda(n.gastos), R.color.error_color, false);
+        fila(c, getString(R.string.fin_rep_neg_neta), null, null, UiFinanzas.monedaConSigno(n.gananciaNeta),
+                n.gananciaNeta < 0 ? R.color.error_color : R.color.success_color, false);
+        fila(c, getString(R.string.fin_rep_neg_cobrado), null, null, UiFinanzas.moneda(n.cobrado), R.color.primary_color, false);
     }
 
     private void llenarCategorias(LinearLayout contenedor, List<FinanzasServicio.TotalCategoria> datos, double total) {

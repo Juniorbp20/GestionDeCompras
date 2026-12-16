@@ -88,6 +88,23 @@ public class FinanzasServicio {
         public double neto;
     }
 
+    /**
+     * Ganancia real del negocio en un rango: lo vendido en pedidos (precio al cliente), lo que
+     * costó la mercancía, la ganancia de esos pedidos, lo cobrado en el periodo y la ganancia
+     * neta tras restar los gastos registrados en Finanzas.
+     */
+    public static class ResumenNegocio {
+        public int pedidos;
+        public double ventas;
+        public double costo;
+        public double gananciaBruta;
+        public double cobrado;
+        public double gastos;
+        public double gananciaNeta;
+        /** Ganancia bruta sobre ventas (%), 0 si no hubo ventas. */
+        public double margen;
+    }
+
     /** Reporte financiero completo de un rango de fechas. */
     public static class Reporte {
         public long desde;
@@ -102,6 +119,7 @@ public class FinanzasServicio {
         public List<TotalCuenta> porCuenta = new ArrayList<>();
         public List<PuntoMes> porMes = new ArrayList<>();
         public List<Movimiento> mayoresGastos = new ArrayList<>();
+        public ResumenNegocio negocio = new ResumenNegocio();
     }
 
     private final AppDatabase db;
@@ -493,7 +511,24 @@ public class FinanzasServicio {
             r.porMes = evolucionMensual(meses, hasta);
         }
         r.mayoresGastos = db.movimientoDao().mayores(Movimiento.TIPO_GASTO, desde, hasta, 10);
+        r.negocio = negocio(desde, hasta);
         return r;
+    }
+
+    public ResumenNegocio negocio(long desde, long hasta) {
+        ResumenNegocio n = new ResumenNegocio();
+        com.example.gestiondecompras.daos.ReporteDao.TotalesPedidos t = db.reporteDao().totalesPedidos(desde, hasta);
+        if (t != null) {
+            n.pedidos = t.cantidad;
+            n.ventas = Dinero.redondear(t.ventas);
+            n.costo = Dinero.redondear(t.costo);
+            n.gananciaBruta = Dinero.redondear(t.ganancia);
+        }
+        n.cobrado = Dinero.redondear(db.abonoDao().getTotalRango(desde, hasta));
+        n.gastos = Dinero.redondear(db.movimientoDao().total(Movimiento.TIPO_GASTO, desde, hasta));
+        n.gananciaNeta = Dinero.restar(n.gananciaBruta, n.gastos);
+        n.margen = Dinero.esPositivo(n.ventas) ? Math.round(n.gananciaBruta / n.ventas * 1000.0) / 10.0 : 0;
+        return n;
     }
 
     // ===== Recurrentes =====

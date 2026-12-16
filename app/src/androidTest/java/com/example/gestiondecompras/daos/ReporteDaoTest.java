@@ -99,4 +99,18 @@ public class ReporteDaoTest {
         assertNull(dao.ventasGeneradas(null, null, ""));
         assertNull(dao.gananciaProyectada(null, null, ""));
     }
+
+    @Test
+    public void totalesPedidos_excluyeCanceladosYRespetaElRango() {
+        db.pedidoDao().insert(nuevoPedido(Pedido.ESTADO_PAGADO, 100.0, HOY));
+        db.pedidoDao().insert(nuevoPedido(Pedido.ESTADO_PENDIENTE, 50.0, HOY));
+        db.pedidoDao().insert(nuevoPedido(Pedido.ESTADO_CANCELADO, 30.0, HOY));
+        db.pedidoDao().insert(nuevoPedido(Pedido.ESTADO_PAGADO, 999.0, HOY - 5_000_000_000L));
+
+        ReporteDao.TotalesPedidos t = dao.totalesPedidos(HOY - 1000L, HOY + 1000L);
+        assertEquals(2, t.cantidad);
+        assertEquals(150.0, t.ventas, 0.001);
+        assertEquals(90.0, t.costo, 0.001);
+        assertEquals(60.0, t.ganancia, 0.001);
+    }
 }

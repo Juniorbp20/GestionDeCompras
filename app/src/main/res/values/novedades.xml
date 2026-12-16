@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Novedades que se muestran una vez tras actualizar la app.
+    Actualizar esta lista en cada versión que se publique.
+-->
+<resources>
+    <string name="novedades_titulo">Novedades de la versión %1$s</string>
+    <string name="novedades_entendido">Entendido</string>
+    <string-array name="novedades_items">
+        <item>Los abonos de los pedidos se registran solos como ingresos en Finanzas («Cobros de pedidos»). Puedes importar los abonos anteriores desde el menú de Finanzas.</item>
+        <item>Transferencias entre cuentas: mueve dinero de efectivo al banco (o entre cualquier cuenta) sin que cuente como ingreso ni gasto.</item>
+        <item>El estado de cuenta del cliente se envía como imagen, directo a su WhatsApp.</item>
+        <item>«Recordar pago por WhatsApp» envía también la imagen con lo que debe el cliente.</item>
+        <item>Aviso inmediato al guardar un gasto que te acerca al límite de su presupuesto o lo supera.</item>
+        <item>Foto del comprobante en los movimientos de Finanzas.</item>
+    </string-array>
+</resources>
