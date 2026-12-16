@@ -1,9 +1,11 @@
 name: Android CI
 
 on:
-  # Compila y prueba en cada push a cualquier rama (no solo al publicar)
+  # Push solo en la rama principal: las demás ramas se prueban a través de su
+  # pull request, para no ejecutar la misma CI dos veces por cada commit.
+  # Una rama sin pull request se puede probar a mano con "Run workflow".
   push:
-    branches: [ "**" ]
+    branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -107,6 +109,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: chmod +x gradlew && ./gradlew connectedDebugAndroidTest
+
+      - name: Mostrar pruebas fallidas en el registro
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True):
+              for caso in ET.parse(f).getroot().iter('testcase'):
+                  for fallo in list(caso.findall('failure')) + list(caso.findall('error')):
+                      print('=== FALLO:', caso.get('classname'), caso.get('name'))
+                      print((fallo.text or '')[:3000])
+          PY
 
       - name: Subir reporte de pruebas instrumentadas
         if: always()
