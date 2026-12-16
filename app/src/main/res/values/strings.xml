@@ -277,7 +277,7 @@
 <b>Google Drive:</b> Inicia sesi\u00F3n en Ajustes para subir tu base de datos a la nube y restaurarla en este u otro dispositivo con la misma cuenta de Google. Activa "Copia autom\u00E1tica diaria" para que se haga sola cada d\u00EDa.\n
 <b>Restablecer:</b> El bot\u00F3n rojo "Resetear aplicaci\u00F3n" borra todos los datos de forma definitiva.
 </string>
-    <string name="creado_por">Creado por Gustavo Junior Bonifacio</string>
+    <string name="creado_por">Creado por JBonifacioDev</string>
     <string name="actualizacion_disponible">Actualización disponible</string>
     <string name="actualizacion_mensaje">Hay una nueva versión (v%1$s) de Gestión de Compras.\n\n¿Deseas descargarla e instalarla ahora?</string>
     <string name="actualizar">Actualizar</string>
