@@ -48,7 +48,9 @@ jobs:
             fi
             local nombre="Versión de prueba $nuevo (antes $viejo)"
             local rid
+            # Con 404 gh devuelve el cuerpo del error: solo se acepta un id numérico
             rid="$(gh api "repos/$REPO/releases/tags/$viejo" --jq .id 2>/dev/null || true)"
+            [[ "$rid" =~ ^[0-9]+$ ]] || rid=""
             if [[ -n "$rid" ]]; then
               gh api -X PATCH "repos/$REPO/releases/$rid" \
                 -f tag_name="$nuevo" -f target_commitish="$sha" -f name="$nombre" \
