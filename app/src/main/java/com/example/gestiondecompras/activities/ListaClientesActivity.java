@@ -21,6 +21,7 @@ import com.example.gestiondecompras.database.AppDatabase;
 import com.example.gestiondecompras.utils.ContactoUtils;
 import com.example.gestiondecompras.utils.DetallePedido;
 import com.example.gestiondecompras.utils.EstadoCuenta;
+import com.example.gestiondecompras.utils.EstadoCuentaImagen;
 import com.example.gestiondecompras.utils.HojaAcciones;
 import com.example.gestiondecompras.utils.NavegacionInferior;
 import com.example.gestiondecompras.models.Cliente;
@@ -194,7 +195,7 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
             .mostrar();
     }
 
-    /** Calcula el estado de cuenta del cliente y ofrece enviarlo por WhatsApp, como texto o en PDF. */
+    /** Calcula el estado de cuenta del cliente y ofrece enviarlo por WhatsApp (imagen), como imagen, texto o PDF. */
     private void mostrarEstadoCuenta(Cliente cliente) {
         AppDatabase db = AppDatabase.getInstance(getApplicationContext());
         ejecutor.execute(() -> {
@@ -213,11 +214,14 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
                         datos.pedidos.size(), datos.pedidos.size(), DetallePedido.moneda(datos.saldoPendiente));
                 HojaAcciones hoja = HojaAcciones.de(this,
                         getString(R.string.estado_cuenta_de, datos.nombreCliente)).subtitulo(subtitulo);
+                // Por WhatsApp va como imagen, directamente al chat del cliente
                 if (!ContactoUtils.numeroWhatsApp(datos.telefono).isEmpty()) {
                     hoja.accion(R.drawable.ic_chat, R.string.estado_cuenta_whatsapp,
-                            () -> EstadoCuenta.enviarPorWhatsApp(this, datos));
+                            () -> EstadoCuentaImagen.compartir(this, datos, true));
                 }
-                hoja.accion(R.drawable.ic_share, R.string.estado_cuenta_texto,
+                hoja.accion(R.drawable.ic_image, R.string.estado_cuenta_imagen,
+                                () -> EstadoCuentaImagen.compartir(this, datos, false))
+                        .accion(R.drawable.ic_share, R.string.estado_cuenta_texto,
                                 () -> EstadoCuenta.compartirTexto(this, datos))
                         .accion(R.drawable.ic_export, R.string.estado_cuenta_pdf,
                                 () -> EstadoCuenta.compartirPdf(this, datos))

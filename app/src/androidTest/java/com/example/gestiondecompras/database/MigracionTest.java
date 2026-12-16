@@ -112,7 +112,7 @@ public class MigracionTest {
 
         db = helper.runMigrationsAndValidate(BD, 10, true, AppDatabase.MIGRATION_9_10);
 
-        try (Cursor c = db.query("SELECT id, tipo, monto, descripcion, notas, cuenta_id, cuenta_destino_id, abono_id "
+        try (Cursor c = db.query("SELECT id, tipo, monto, descripcion, notas, cuenta_id, cuenta_destino_id, abono_id, foto "
                 + "FROM fin_movimientos")) {
             assertEquals(1, c.getCount());
             assertTrue(c.moveToFirst());
@@ -124,6 +124,7 @@ public class MigracionTest {
             assertEquals(1, c.getLong(5));
             assertTrue(c.isNull(6));
             assertTrue(c.isNull(7));
+            assertTrue(c.isNull(8));
         }
 
         // Las columnas nuevas admiten transferencias e ingresos ligados a un abono

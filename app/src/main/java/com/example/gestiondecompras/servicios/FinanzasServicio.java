@@ -404,6 +404,25 @@ public class FinanzasServicio {
         return lista;
     }
 
+    /**
+     * Estado del presupuesto de una categoría en el mes de {@code fecha}, o null si la categoría
+     * no tiene presupuesto. Sirve para avisar en cuanto un gasto lo acerca al límite o lo supera.
+     */
+    @Nullable
+    public EstadoPresupuesto presupuestoDe(long categoriaId, long fecha) {
+        Presupuesto p = db.presupuestoDao().getDeCategoria(categoriaId);
+        CategoriaFin cat = db.categoriaFinDao().getById(categoriaId);
+        if (p == null || cat == null || !Dinero.esPositivo(p.montoMensual)) return null;
+        long[] mes = rangoMes(fecha, 0);
+        EstadoPresupuesto e = new EstadoPresupuesto();
+        e.categoria = cat;
+        e.limite = p.montoMensual;
+        e.gastado = Dinero.redondear(db.movimientoDao().gastoDeCategoria(categoriaId, mes[0], mes[1]));
+        e.porcentaje = CalculosFinancieros.porcentajePresupuesto(e.gastado, e.limite);
+        e.estado = CalculosFinancieros.estadoPresupuesto(e.gastado, e.limite);
+        return e;
+    }
+
     /** Ingresos y gastos de los últimos {@code meses} meses hasta el mes de {@code fechaFinal} incluido. */
     public List<PuntoMes> evolucionMensual(int meses, long fechaFinal) {
         long[] ultimo = rangoMes(fechaFinal, 0);

@@ -89,6 +89,9 @@ public interface MovimientoDao {
             + "OR notas LIKE '%' || :texto || '%' ORDER BY fecha_epoch DESC LIMIT :limite")
     List<Movimiento> buscarTexto(String texto, int limite);
 
+    @Query("SELECT foto FROM fin_movimientos WHERE foto IS NOT NULL AND foto != ''")
+    List<String> getFotos();
+
     @Query("SELECT * FROM fin_movimientos WHERE abono_id = :abonoId LIMIT 1")
     Movimiento getPorAbono(long abonoId);
 }

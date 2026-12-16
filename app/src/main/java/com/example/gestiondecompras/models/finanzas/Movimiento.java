@@ -57,6 +57,8 @@ public class Movimiento {
     /** Abono de pedido que generó este ingreso, si lo hay. */
     @ColumnInfo(name = "abono_id")
     public Long abonoId;
+    /** Foto del comprobante en files/recibos (opcional). */
+    public String foto;
 
     public boolean esIngreso() {
         return TIPO_INGRESO.equals(tipo);

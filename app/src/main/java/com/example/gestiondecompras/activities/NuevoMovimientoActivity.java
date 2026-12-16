@@ -3,11 +3,15 @@ package com.example.gestiondecompras.activities;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -22,6 +26,9 @@ import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.models.finanzas.Recurrente;
 import com.example.gestiondecompras.servicios.FinanzasServicio;
 import com.example.gestiondecompras.utils.Dinero;
+import com.example.gestiondecompras.utils.HojaAcciones;
+import com.example.gestiondecompras.utils.Recibos;
+import com.example.gestiondecompras.utils.finanzas.CalculosFinancieros;
 import com.example.gestiondecompras.utils.finanzas.UiFinanzas;
 import com.example.gestiondecompras.utils.finanzas.VisualFinanzas;
 import com.google.android.material.chip.Chip;
@@ -50,6 +57,21 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
     @Nullable private Long categoriaSeleccionada;
     private List<Cuenta> cuentas = new ArrayList<>();
     private int cuentaSeleccionada = 0;
+    /** Foto del comprobante (archivo en files/recibos) o null. */
+    @Nullable private String foto;
+    private boolean fotoRestaurada = false;
+    private static final String ESTADO_FOTO = "foto_movimiento";
+
+    private final ActivityResultLauncher<Uri> lanzadorCamara = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), exito -> {
+                if (Boolean.TRUE.equals(exito)) procesarFoto(Recibos.uriTemporalCamara(this), true);
+                else Recibos.borrarTemporalCamara(this);
+            });
+    private final ActivityResultLauncher<PickVisualMediaRequest> lanzadorGaleria = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) procesarFoto(uri, false);
+            });
+
     /** Cuenta de destino de una transferencia (índice en {@link #cuentas} + 1; 0 = ninguna). */
     private int cuentaDestinoSeleccionada = 0;
 
@@ -88,6 +110,17 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         binding.spCuenta.setOnItemClickListener((p, v, pos, id) -> cuentaSeleccionada = pos);
         binding.spCuentaDestino.setOnItemClickListener((p, v, pos, id) -> cuentaDestinoSeleccionada = pos);
         binding.btnGuardar.setOnClickListener(v -> guardar());
+        binding.btnAdjuntarFoto.setOnClickListener(v -> elegirOrigenFoto());
+        binding.ivFoto.setOnClickListener(v -> Recibos.abrir(this, foto));
+        binding.btnQuitarFoto.setOnClickListener(v -> {
+            foto = null;
+            mostrarFoto();
+        });
+        if (savedInstanceState != null) {
+            foto = savedInstanceState.getString(ESTADO_FOTO);
+            fotoRestaurada = true;
+            mostrarFoto();
+        }
 
         long idEdicion = getIntent().getLongExtra(EXTRA_ID, -1);
         long idDuplicar = getIntent().getLongExtra(EXTRA_DUPLICAR_ID, -1);
@@ -128,6 +161,11 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         binding.etMonto.setText(String.format(java.util.Locale.US, "%.2f", m.monto));
         binding.etDescripcion.setText(m.descripcion);
         binding.etNotas.setText(m.notas);
+        // La foto no se copia al duplicar; al girar la pantalla se conserva la elegida
+        if (!esDuplicado && !fotoRestaurada) {
+            foto = m.foto;
+            mostrarFoto();
+        }
         if (!esDuplicado) fecha = m.fechaEpoch;
         binding.etFecha.setText(UiFinanzas.fechaCorta(fecha));
         categoriaSeleccionada = m.categoriaId;
@@ -318,6 +356,7 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         m.categoriaId = transferencia ? null : categoriaSeleccionada;
         m.cuentaId = cuentaOrigen;
         m.cuentaDestinoId = transferencia ? cuentaDestino : null;
+        m.foto = foto;
 
         boolean repetir = edicion == null && !transferencia && binding.swRepetir.isChecked();
         String frecuencia = frecuenciaElegida();
@@ -326,11 +365,82 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
             FinanzasServicio servicio = new FinanzasServicio(db);
             if (repetir) servicio.guardarConRecurrencia(m, frecuencia);
             else servicio.guardarMovimiento(m);
+            // Aviso inmediato si este gasto deja su categoría cerca del límite o por encima
+            FinanzasServicio.EstadoPresupuesto presupuesto = Movimiento.TIPO_GASTO.equals(m.tipo)
+                    && m.categoriaId != null ? servicio.presupuestoDe(m.categoriaId, m.fechaEpoch) : null;
+            String aviso = textoAvisoPresupuesto(presupuesto);
             runOnUiThread(() -> {
-                Toast.makeText(this, R.string.fin_movimiento_guardado, Toast.LENGTH_SHORT).show();
+                if (aviso != null) {
+                    Toast.makeText(this, aviso, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, R.string.fin_movimiento_guardado, Toast.LENGTH_SHORT).show();
+                }
                 finish();
             });
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(ESTADO_FOTO, foto);
+    }
+
+    // ===== Foto del comprobante =====
+
+    private void elegirOrigenFoto() {
+        HojaAcciones.de(this, getString(R.string.recibo_adjuntar))
+                .accion(R.drawable.ic_photo_camera, R.string.recibo_tomar_foto, () -> {
+                    try {
+                        lanzadorCamara.launch(Recibos.uriTemporalCamara(this));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        Toast.makeText(this, R.string.no_app_disponible, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .accion(R.drawable.ic_image, R.string.recibo_elegir_galeria, () ->
+                        lanzadorGaleria.launch(new PickVisualMediaRequest.Builder()
+                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                .build()))
+                .mostrar();
+    }
+
+    /** Reduce y guarda la foto en segundo plano; luego la muestra en el formulario. */
+    private void procesarFoto(Uri origen, boolean esTemporal) {
+        binding.btnAdjuntarFoto.setEnabled(false);
+        executor.execute(() -> {
+            String nombre = Recibos.guardar(getApplicationContext(), origen);
+            if (esTemporal) Recibos.borrarTemporalCamara(getApplicationContext());
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                binding.btnAdjuntarFoto.setEnabled(true);
+                if (nombre == null) {
+                    Toast.makeText(this, R.string.recibo_error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                foto = nombre;
+                mostrarFoto();
+            });
+        });
+    }
+
+    private void mostrarFoto() {
+        int lado = Math.round(64 * getResources().getDisplayMetrics().density);
+        boolean tiene = foto != null && Recibos.mostrarMiniatura(binding.ivFoto, foto, lado);
+        if (!tiene) binding.ivFoto.setImageDrawable(null);
+        binding.ivFoto.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnQuitarFoto.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnAdjuntarFoto.setText(tiene ? R.string.recibo_cambiar : R.string.recibo_adjuntar);
+    }
+
+    @Nullable
+    private String textoAvisoPresupuesto(@Nullable FinanzasServicio.EstadoPresupuesto e) {
+        if (e == null || e.estado == CalculosFinancieros.EstadoPresupuesto.NORMAL) return null;
+        if (e.estado == CalculosFinancieros.EstadoPresupuesto.EXCEDIDO) {
+            return getString(R.string.fin_aviso_presupuesto_excedido, e.categoria.nombre,
+                    UiFinanzas.moneda(e.gastado), UiFinanzas.moneda(e.limite));
+        }
+        return getString(R.string.fin_aviso_presupuesto_alerta, UiFinanzas.porcentaje(e.porcentaje),
+                e.categoria.nombre, UiFinanzas.moneda(e.limite));
     }
 
     @Nullable

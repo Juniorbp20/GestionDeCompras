@@ -195,8 +195,8 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
-     * Finanzas: transferencias entre cuentas (cuenta_destino_id) e ingresos generados por los
-     * abonos de los pedidos (abono_id, se borran en cascada con el abono). SQLite no permite
+     * Finanzas: transferencias entre cuentas (cuenta_destino_id), ingresos generados por los
+     * abonos de los pedidos (abono_id, se borran en cascada con el abono) y foto del comprobante. SQLite no permite
      * añadir claves foráneas con ALTER TABLE, así que la tabla se reconstruye conservando los datos.
      */
     static final Migration MIGRATION_9_10 = new Migration(9, 10) {
@@ -205,7 +205,7 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("CREATE TABLE IF NOT EXISTS `fin_movimientos_nueva` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
                     + "`tipo` TEXT, `monto` REAL NOT NULL, `fecha_epoch` INTEGER NOT NULL, `descripcion` TEXT, "
                     + "`notas` TEXT, `categoria_id` INTEGER, `cuenta_id` INTEGER, `recurrente_id` INTEGER, "
-                    + "`cuenta_destino_id` INTEGER, `abono_id` INTEGER, "
+                    + "`cuenta_destino_id` INTEGER, `abono_id` INTEGER, `foto` TEXT, "
                     + "FOREIGN KEY(`categoria_id`) REFERENCES `fin_categorias`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "
                     + "FOREIGN KEY(`cuenta_id`) REFERENCES `fin_cuentas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "
                     + "FOREIGN KEY(`cuenta_destino_id`) REFERENCES `fin_cuentas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "

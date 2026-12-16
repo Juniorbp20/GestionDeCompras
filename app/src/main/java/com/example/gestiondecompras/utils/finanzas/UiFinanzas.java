@@ -100,6 +100,7 @@ public final class UiFinanzas {
         if (cuenta != null) detalle.append(" · ").append(cuenta.nombre);
         if (conFecha) detalle.append(" · ").append(fechaCorta(m.fechaEpoch));
         if (m.recurrenteId != null) detalle.append(" · ↻");
+        if (m.foto != null && !m.foto.isEmpty()) detalle.append(" · 📎");
         ((TextView) fila.findViewById(R.id.tvDetalle)).setText(detalle);
 
         TextView monto = fila.findViewById(R.id.tvMonto);

@@ -506,6 +506,9 @@
     <string name="fin_importar_abonos_ninguno">Todos los abonos ya están registrados en Finanzas</string>
     <string name="fin_importar_abonos_listo">Se importaron %1$d abonos</string>
     <string name="fin_importar">Importar</string>
+    <string name="fin_comprobante">Comprobante</string>
+    <string name="fin_aviso_presupuesto_alerta">Guardado. Llevas el %1$s %% del presupuesto de %2$s (límite %3$s)</string>
+    <string name="fin_aviso_presupuesto_excedido">Guardado. Superaste el presupuesto de %1$s: %2$s de %3$s</string>
     <string name="fin_monto">Monto</string>
     <string name="fin_descripcion">Descripción</string>
     <string name="fin_notas">Notas (opcional)</string>
@@ -733,6 +736,15 @@
         <item quantity="one">%1$d pedido · Saldo %2$s</item>
         <item quantity="other">%1$d pedidos · Saldo %2$s</item>
     </plurals>
+    <plurals name="estado_cuenta_pedidos_pendientes">
+        <item quantity="one">%1$d pedido con saldo pendiente</item>
+        <item quantity="other">%1$d pedidos con saldo pendiente</item>
+    </plurals>
+    <string name="estado_cuenta_mas_pedidos">… y %1$d pedidos más</string>
+    <string name="estado_cuenta_linea_corta">Total %1$s · Abonado %2$s</string>
+    <string name="estado_cuenta_imagen_al_dia">Cuenta al día</string>
+    <string name="estado_cuenta_imagen">Compartir como imagen</string>
+    <string name="estado_cuenta_mensaje">Hola %1$s, te comparto tu estado de cuenta. Saldo pendiente: %2$s. ¡Gracias!</string>
 
     <!-- ===== Widget ===== -->
     <string name="widget_nombre">Resumen de cobros</string>
