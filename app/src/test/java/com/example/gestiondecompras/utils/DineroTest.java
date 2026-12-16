@@ -41,4 +41,11 @@ public class DineroTest {
         assertEquals(0.0, Dinero.saldo(100.0, 150.0), 0.0);
         assertEquals(33.34, Dinero.saldo(100.0, 66.66), 0.0);
     }
+
+    @Test
+    public void convertir_dolaresAPesosRedondeaAlCentavo() {
+        assertEquals(1462.5, Dinero.convertir(25.0, 58.5), 0.0);
+        assertEquals(59.13, Dinero.convertir(1.0, 59.125), 0.0);
+        assertEquals(0.0, Dinero.convertir(0.0, 60.0), 0.0);
+    }
 }

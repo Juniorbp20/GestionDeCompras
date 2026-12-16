@@ -421,6 +421,7 @@ public class ListaPedidosActivity extends AppCompatActivity implements PedidosAd
     @Override
     protected void onStop() {
         borrado.confirmarPendiente();
+        com.example.gestiondecompras.widgets.ResumenWidget.actualizar(this);
         super.onStop();
     }
 

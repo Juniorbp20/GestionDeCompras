@@ -120,4 +120,13 @@ public interface PedidoDao {
 
     @Query("SELECT * FROM pedidos WHERE estado != 'pagado' AND estado != 'cancelado' ORDER BY fecha_registro_epoch DESC")
     List<Pedido> getPedidosNoPagados();
+
+    /** Pedidos del cliente que aún no están pagados ni cancelados (para su estado de cuenta). */
+    @Query("SELECT * FROM pedidos WHERE cliente_id = :clienteId AND estado != 'pagado' AND estado != 'cancelado' " +
+           "ORDER BY fecha_registro_epoch ASC")
+    List<Pedido> getPedidosPendientesDeCliente(long clienteId);
+
+    /** Nombres de las fotos de recibo en uso (para borrar las que ya no pertenecen a ningún pedido). */
+    @Query("SELECT foto_recibo FROM pedidos WHERE foto_recibo IS NOT NULL AND foto_recibo != ''")
+    List<String> getFotosRecibo();
 }

@@ -32,7 +32,7 @@ public final class ExportadorCsv {
     public static void exportarPedidos(Context context, List<Pedido> pedidos, String nombreBase) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         String[] encabezado = {"Cliente", "Tienda", "Artículo", "Seguimiento", "Fecha compra", "Fecha entrega", "Estado",
-                "Compra", "Ganancia", "Total", "Abonado", "Saldo", "Notas"};
+                "Compra", "Compra US$", "Tasa", "Ganancia", "Total", "Abonado", "Saldo", "Notas"};
         List<String[]> filas = new ArrayList<>();
         for (Pedido p : pedidos) {
             filas.add(new String[]{
@@ -44,6 +44,8 @@ public final class ExportadorCsv {
                     p.getFechaEntrega() != null ? sdf.format(p.getFechaEntrega()) : "",
                     p.getEstado(),
                     CsvUtils.importe(p.getMontoCompra()),
+                    p.montoUsd != null ? CsvUtils.importe(p.montoUsd) : "",
+                    p.tasaCambio != null ? String.valueOf(p.tasaCambio) : "",
                     CsvUtils.importe(p.getGanancia()),
                     CsvUtils.importe(p.getTotalGeneral()),
                     CsvUtils.importe(p.getTotalAbonado()),

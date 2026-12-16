@@ -677,4 +677,70 @@
     <string name="tutorial_6_texto">En Finanzas apunta tus ingresos y gastos por categoría, fija presupuestos para el mes y revisa los reportes con gráficos.</string>
     <string name="tutorial_7_titulo">Protege tus datos</string>
     <string name="tutorial_7_texto">En Ajustes conecta Google Drive para guardar una copia automática cada día y, si quieres, activa el bloqueo con huella. Puedes volver a ver esta guía en Más → Ayuda.</string>
+
+    <!-- ===== Compras en dólares ===== -->
+    <string name="pedido_compra_dolares">Compré en dólares (US$)</string>
+    <string name="pedido_monto_usd">Monto en dólares</string>
+    <string name="pedido_tasa_cambio">Tasa del dólar</string>
+    <string name="pedido_monto_calculado">Calculado: US$ %1$s × %2$s</string>
+    <string name="pedido_monto_calculado_vacio">Escribe el monto en dólares y la tasa</string>
+    <string name="pedido_usd_requerido">Escribe el monto en dólares</string>
+    <string name="pedido_tasa_requerida">Escribe la tasa</string>
+    <string name="detalle_compra_usd">Compra en dólares</string>
+
+    <!-- ===== Foto del recibo ===== -->
+    <string name="seccion_recibo">Recibo</string>
+    <string name="recibo_ver">Foto del recibo</string>
+    <string name="recibo_adjuntar">Adjuntar foto del recibo</string>
+    <string name="recibo_cambiar">Cambiar foto</string>
+    <string name="recibo_quitar">Quitar</string>
+    <string name="recibo_toca_ampliar">Toca la foto para verla completa</string>
+    <string name="recibo_tomar_foto">Tomar foto</string>
+    <string name="recibo_elegir_galeria">Elegir de la galería</string>
+    <string name="recibo_error">No se pudo guardar la foto</string>
+    <string name="recibo_no_encontrado">La foto del recibo ya no está en este teléfono</string>
+
+    <!-- ===== Estado de cuenta del cliente ===== -->
+    <string name="estado_cuenta_titulo">Estado de cuenta</string>
+    <string name="estado_cuenta_de">Estado de cuenta de %1$s</string>
+    <string name="estado_cuenta_titulo_texto">Estado de cuenta de %1$s</string>
+    <string name="estado_cuenta_fecha">Fecha: %1$s</string>
+    <string name="estado_cuenta_linea">Total %1$s · Abonado %2$s · Saldo %3$s</string>
+    <string name="estado_cuenta_total_texto">*Saldo pendiente: %1$s*</string>
+    <string name="estado_cuenta_compartir">Compartir estado de cuenta</string>
+    <string name="estado_cuenta_error_pdf">No se pudo crear el PDF</string>
+    <string name="estado_cuenta_cliente">Cliente</string>
+    <string name="estado_cuenta_col_fecha">FECHA</string>
+    <string name="estado_cuenta_col_pedido">PEDIDO</string>
+    <string name="estado_cuenta_col_total">TOTAL</string>
+    <string name="estado_cuenta_col_abonado">ABONADO</string>
+    <string name="estado_cuenta_col_saldo">SALDO</string>
+    <string name="estado_cuenta_total_compras">Total de los pedidos</string>
+    <string name="estado_cuenta_total_abonado">Total abonado</string>
+    <string name="estado_cuenta_saldo_total">Saldo pendiente</string>
+    <string name="estado_cuenta_pie">Generado con Gestión de Compras</string>
+    <string name="estado_cuenta_al_dia">%1$s no tiene saldo pendiente. ¡Está al día!</string>
+    <string name="estado_cuenta_whatsapp">Enviar por WhatsApp</string>
+    <string name="estado_cuenta_texto">Compartir como texto</string>
+    <string name="estado_cuenta_pdf">Compartir en PDF</string>
+    <plurals name="estado_cuenta_resumen">
+        <item quantity="one">%1$d pedido · Saldo %2$s</item>
+        <item quantity="other">%1$d pedidos · Saldo %2$s</item>
+    </plurals>
+
+    <!-- ===== Widget ===== -->
+    <string name="widget_nombre">Resumen de cobros</string>
+    <string name="widget_descripcion">Lo pendiente por cobrar, los pedidos atrasados y el próximo pago de tarjeta</string>
+    <string name="widget_por_cobrar">Por cobrar</string>
+    <string name="widget_cargando">…</string>
+    <string name="widget_atrasados">Atrasados</string>
+    <string name="widget_proximo_pago">Próximo pago</string>
+    <string name="widget_sin_pagos">Sin pagos pendientes</string>
+    <string name="widget_hoy">hoy</string>
+    <string name="widget_manana">mañana</string>
+    <string name="widget_pago_formato">%1$s · %2$s</string>
+    <plurals name="widget_pedidos_por_cobrar">
+        <item quantity="one">%1$d pedido por cobrar</item>
+        <item quantity="other">%1$d pedidos por cobrar</item>
+    </plurals>
 </resources>
