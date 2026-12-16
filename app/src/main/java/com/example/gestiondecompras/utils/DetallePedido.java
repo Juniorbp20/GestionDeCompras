@@ -150,40 +150,11 @@ public final class DetallePedido {
         }
     }
 
-    private static String lineaOpcional(String etiqueta, String valor) {
-        return valor == null || valor.trim().isEmpty() ? "" : etiqueta + ": " + valor.trim() + "\n";
-    }
-
     /**
-     * Comparte con el cliente el resumen del pedido. No incluye el costo ni la ganancia:
-     * es información interna del negocio que el cliente no debe ver.
+     * Envía al cliente el resumen del pedido como imagen (lo que debe y sus abonos). No incluye
+     * el costo ni la ganancia: es información interna del negocio que el cliente no debe ver.
      */
     public static void compartirResumen(@NonNull Context context, @NonNull Pedido pedido) {
-        SimpleDateFormat sdf = formatoFecha();
-        String sinFecha = context.getString(R.string.sin_dato);
-        String fechaRegistro = pedido.getFechaRegistro() != null ? sdf.format(pedido.getFechaRegistro()) : sinFecha;
-        String fechaEntrega = pedido.getFechaEntrega() != null ? sdf.format(pedido.getFechaEntrega()) : sinFecha;
-
-        String mensaje = context.getString(R.string.resumen_titulo) + "\n\n"
-                + context.getString(R.string.pedido_detalle_cliente) + ": " + pedido.getClienteNombre() + "\n"
-                + context.getString(R.string.pedido_detalle_tienda) + ": " + pedido.getTienda() + "\n"
-                + lineaOpcional(context.getString(R.string.detalle_articulo), pedido.getArticulo())
-                + lineaOpcional(context.getString(R.string.detalle_seguimiento), pedido.getRastreo())
-                + context.getString(R.string.pedido_detalle_fecha_compra) + ": " + fechaRegistro + "\n"
-                + context.getString(R.string.pedido_detalle_fecha_entrega) + ": " + fechaEntrega + "\n"
-                + context.getString(R.string.resumen_total) + ": " + moneda(pedido.getTotalGeneral()) + "\n"
-                + context.getString(R.string.pedido_detalle_abonado) + ": " + moneda(pedido.getTotalAbonado()) + "\n"
-                + context.getString(R.string.pedido_detalle_saldo) + ": " + moneda(pedido.getSaldo()) + "\n"
-                + context.getString(R.string.resumen_estado) + ": " + pedido.getEstado();
-
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.pedido_share_subject, pedido.getClienteNombre()));
-        intent.putExtra(Intent.EXTRA_TEXT, mensaje);
-        try {
-            context.startActivity(Intent.createChooser(intent, context.getString(R.string.pedido_enviar_resumen)));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(context, R.string.no_app_disponible, Toast.LENGTH_SHORT).show();
-        }
+        ResumenImagen.compartir(context, pedido);
     }
 }

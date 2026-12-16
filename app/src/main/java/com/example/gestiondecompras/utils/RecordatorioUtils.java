@@ -15,7 +15,8 @@ public final class RecordatorioUtils {
 
     public static final int HORA_INICIO_PERMITIDA = 8;
     public static final int HORA_FIN_PERMITIDA = 22;
-    public static final int FRECUENCIA_PREDETERMINADA = 6;
+    /** Cada 12 h (la opción de cada 6 h se retiró por ser demasiado insistente). */
+    public static final int FRECUENCIA_PREDETERMINADA = 12;
 
     private RecordatorioUtils() {
     }
@@ -63,7 +64,7 @@ public final class RecordatorioUtils {
 
         int frecuencia = normalizarFrecuencia(frecuenciaHoras);
         // Se parte de la franja equivalente del día anterior para incluir también las franjas
-        // del ciclo que caen antes de la hora base (p. ej. base 21:00 cada 6 h -> 09:00 y 15:00).
+        // del ciclo que caen antes de la hora base (p. ej. base 21:00 cada 12 h -> 09:00).
         base.add(Calendar.DAY_OF_YEAR, -1);
         int iteraciones = 72 / frecuencia + 1;
         for (int i = 0; i < iteraciones; i++) {

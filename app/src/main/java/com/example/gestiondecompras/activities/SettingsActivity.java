@@ -142,13 +142,12 @@ public class SettingsActivity extends AppCompatActivity {
         binding.llOpcionesNotificacion.setVisibility(
                 binding.swNotificaciones.isChecked() ? View.VISIBLE : View.GONE);
 
-        int frecuencia = sharedPreferences.getInt("notif_frequency_hours", 6);
-        if (frecuencia == 12) {
-            binding.chipFrecuencia12.setChecked(true);
-        } else if (frecuencia == 24) {
+        int frecuencia = RecordatorioUtils.normalizarFrecuencia(sharedPreferences.getInt(
+                "notif_frequency_hours", RecordatorioUtils.FRECUENCIA_PREDETERMINADA));
+        if (frecuencia == 24) {
             binding.chipFrecuencia24.setChecked(true);
         } else {
-            binding.chipFrecuencia6.setChecked(true);
+            binding.chipFrecuencia12.setChecked(true);
         }
 
         selectedHour = RecordatorioUtils.normalizarHoraResumen(sharedPreferences.getInt("reminder_hour", 9));
@@ -202,17 +201,6 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private void probarNotificacion() {
-        if (!NotificationWorker.puedeNotificar(this)) {
-            Toast.makeText(this, R.string.notif_permiso_requerido, Toast.LENGTH_SHORT).show();
-            solicitarPermisoNotificaciones();
-            return;
-        }
-        if (NotificationWorker.enviarNotificacionPrueba(this)) {
-            Toast.makeText(this, R.string.notif_prueba_enviada, Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private int leerDias(TextInputEditText campo, int predeterminado) {
         String texto = campo.getText() != null ? campo.getText().toString().trim() : "";
         if (texto.isEmpty()) {
@@ -242,7 +230,6 @@ public class SettingsActivity extends AppCompatActivity {
                 binding.llOpcionesNotificacion.setVisibility(isChecked ? View.VISIBLE : View.GONE));
 
         binding.tvEstadoPermiso.setOnClickListener(v -> solicitarPermisoNotificaciones());
-        binding.btnProbarNotificacion.setOnClickListener(v -> probarNotificacion());
 
         binding.btnReset.setOnClickListener(v -> showResetConfirmation());
         binding.btnContact.setOnClickListener(v -> contactSupport());
@@ -431,12 +418,7 @@ public class SettingsActivity extends AppCompatActivity {
             if (diasPago < 0) diasPago = sharedPreferences.getInt("dias_pago", 3);
         }
 
-        int frecuencia = 6;
-        if (binding.chipFrecuencia12.isChecked()) {
-            frecuencia = 12;
-        } else if (binding.chipFrecuencia24.isChecked()) {
-            frecuencia = 24;
-        }
+        int frecuencia = binding.chipFrecuencia24.isChecked() ? 24 : 12;
 
         // Solo se reinicia el ciclo del trabajo si cambia algo que afecta a su programación.
         boolean cambiaProgramacion =
