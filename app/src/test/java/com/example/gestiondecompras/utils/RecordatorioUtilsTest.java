@@ -40,11 +40,11 @@ public class RecordatorioUtilsTest {
     public void milisegundosHastaSiguienteFranja_usaLaSiguienteFranjaDelDia() {
         Calendar ahora = fecha(2026, 1, 10, 10, 15);
         long retraso = RecordatorioUtils.milisegundosHastaSiguienteFranja(
-                ahora.getTimeInMillis(), 9, 0, 6);
+                ahora.getTimeInMillis(), 9, 0, 12);
 
         Calendar resultado = Calendar.getInstance();
         resultado.setTimeInMillis(ahora.getTimeInMillis() + retraso);
-        assertEquals(15, resultado.get(Calendar.HOUR_OF_DAY));
+        assertEquals(21, resultado.get(Calendar.HOUR_OF_DAY));
         assertEquals(0, resultado.get(Calendar.MINUTE));
         assertEquals(10, resultado.get(Calendar.DAY_OF_MONTH));
     }
@@ -53,7 +53,7 @@ public class RecordatorioUtilsTest {
     public void milisegundosHastaSiguienteFranja_antesDeLaHoraUsaHoy() {
         Calendar ahora = fecha(2026, 1, 10, 7, 30);
         long retraso = RecordatorioUtils.milisegundosHastaSiguienteFranja(
-                ahora.getTimeInMillis(), 9, 0, 6);
+                ahora.getTimeInMillis(), 9, 0, 12);
 
         Calendar resultado = Calendar.getInstance();
         resultado.setTimeInMillis(ahora.getTimeInMillis() + retraso);
@@ -65,11 +65,11 @@ public class RecordatorioUtilsTest {
     public void milisegundosHastaSiguienteFranja_cruzaLaMedianoche() {
         Calendar ahora = fecha(2026, 1, 10, 22, 10);
         long retraso = RecordatorioUtils.milisegundosHastaSiguienteFranja(
-                ahora.getTimeInMillis(), 9, 0, 6);
+                ahora.getTimeInMillis(), 9, 0, 12);
 
         Calendar resultado = Calendar.getInstance();
         resultado.setTimeInMillis(ahora.getTimeInMillis() + retraso);
-        assertEquals(3, resultado.get(Calendar.HOUR_OF_DAY));
+        assertEquals(9, resultado.get(Calendar.HOUR_OF_DAY));
         assertEquals(11, resultado.get(Calendar.DAY_OF_MONTH));
     }
 
@@ -117,10 +117,10 @@ public class RecordatorioUtilsTest {
 
     @Test
     public void milisegundosHastaSiguienteFranja_incluyeFranjasAnterioresALaBase() {
-        // Base 21:00 cada 6 h: el ciclo es 03, 09, 15, 21. A las 08:00 toca a las 09:00.
+        // Base 21:00 cada 12 h: el ciclo es 09 y 21. A las 08:00 toca a las 09:00.
         Calendar ahora = fecha(2026, 1, 10, 8, 0);
         long retraso = RecordatorioUtils.milisegundosHastaSiguienteFranja(
-                ahora.getTimeInMillis(), 21, 0, 6);
+                ahora.getTimeInMillis(), 21, 0, 12);
 
         Calendar resultado = Calendar.getInstance();
         resultado.setTimeInMillis(ahora.getTimeInMillis() + retraso);
