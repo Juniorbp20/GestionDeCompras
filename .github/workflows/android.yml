@@ -64,6 +64,30 @@ jobs:
         shell: bash
         run: ./gradlew assembleRelease
 
+      - name: Compilar AAB para Google Play (sin actualizador propio)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          touch inicio_aab
+          ./gradlew bundleRelease -Pplay
+          # Solo los manifiestos que esta compilación acaba de generar
+          MANIFIESTOS=$(find app/build/intermediates -path "*release*" -name AndroidManifest.xml -newer inicio_aab | grep -i merged || true)
+          if [ -z "$MANIFIESTOS" ]; then
+            echo "::warning::No se encontró el manifiesto combinado para comprobar el permiso"
+          elif grep -l "REQUEST_INSTALL_PACKAGES" $MANIFIESTOS; then
+            echo "La compilación para Play no debe pedir REQUEST_INSTALL_PACKAGES" && exit 1
+          fi
+
+      - name: Mostrar esquemas nuevos de la base de datos
+        if: always() && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          for f in $(git ls-files --others --exclude-standard app/schemas); do
+            echo "=====INICIO_ESQUEMA $f"
+            cat "$f"
+            echo "=====FIN_ESQUEMA"
+          done
+
       - name: Subir esquema de la base de datos
         if: always() && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
