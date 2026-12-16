@@ -644,6 +644,16 @@
                         android:text="@string/enviar_sugerencia"
                         app:icon="@drawable/ic_help"
                         app:iconGravity="textStart" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_privacidad"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="start"
+                        android:text="@string/politica_privacidad"
+                        app:icon="@drawable/ic_lock"
+                        app:iconGravity="textStart" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

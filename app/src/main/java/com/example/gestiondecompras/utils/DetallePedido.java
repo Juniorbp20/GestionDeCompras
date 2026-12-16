@@ -1,8 +1,6 @@
 package com.example.gestiondecompras.utils;
 
-import android.content.ActivityNotFoundException;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.TextView;
@@ -133,21 +131,17 @@ public final class DetallePedido {
                 moneda(pedido.getSaldo()), tienda);
     }
 
-    /** Abre WhatsApp con el recordatorio de pago dirigido al teléfono del cliente. */
+    /**
+     * Envía el recordatorio de pago al chat de WhatsApp del cliente, junto con la imagen del
+     * resumen del pedido (lo que debe y sus abonos).
+     */
     public static void recordarPagoPorWhatsApp(@NonNull Context context, @NonNull Pedido pedido, String telefono) {
         String numero = ContactoUtils.numeroWhatsApp(telefono);
         if (numero.isEmpty()) {
             Toast.makeText(context, R.string.recordatorio_sin_telefono, Toast.LENGTH_SHORT).show();
             return;
         }
-        try {
-            String texto = java.net.URLEncoder.encode(mensajeRecordatorio(context, pedido), "UTF-8");
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://wa.me/" + numero + "?text=" + texto));
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException | java.io.UnsupportedEncodingException e) {
-            Toast.makeText(context, R.string.no_app_disponible, Toast.LENGTH_SHORT).show();
-        }
+        ResumenImagen.recordarCobro(context, pedido, numero);
     }
 
     /**

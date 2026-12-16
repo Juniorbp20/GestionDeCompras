@@ -37,6 +37,10 @@ public class UpdateHelper {
     }
 
     public static void checkAndPrompt(Activity activity, boolean notifyIfUpdated) {
+        // La versión de Google Play se actualiza desde la tienda
+        if (!com.example.gestiondecompras.BuildConfig.ACTUALIZADOR_GITHUB) {
+            return;
+        }
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }

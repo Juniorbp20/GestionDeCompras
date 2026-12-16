@@ -7,17 +7,26 @@
     android:paddingHorizontal="24dp"
     android:paddingTop="8dp">
 
+    <TextView
+        android:id="@+id/tvInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.App.BodyMedium"
+        android:textColor="@color/gray" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilMonto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/fin_presupuesto_mensual"
+        android:layout_marginTop="8dp"
+        android:hint="@string/fin_monto"
         app:prefixText="RD$ ">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etMonto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="numberDecimal" />
+            android:inputType="numberDecimal"
+            android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>

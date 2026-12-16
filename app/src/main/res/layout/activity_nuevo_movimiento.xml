@@ -59,7 +59,32 @@
                     android:text="@string/fin_tipo_ingreso"
                     app:icon="@drawable/ic_arrow_upward"
                     app:iconGravity="textStart" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTipoTransferencia"
+                    style="@style/Widget.App.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/fin_tipo_transferir"
+                    app:icon="@drawable/ic_swap"
+                    app:iconGravity="textStart" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <!-- Aviso para los ingresos generados por un abono de pedido -->
+            <TextView
+                android:id="@+id/tvAvisoAbono"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_aviso_suave"
+                android:drawablePadding="8dp"
+                android:padding="12dp"
+                android:text="@string/fin_aviso_abono"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_receipt"
+                app:drawableTint="@color/accent_gold" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilMonto"
@@ -94,6 +119,13 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- Categoría (no aplica a las transferencias) -->
+            <LinearLayout
+                android:id="@+id/seccionCategoria"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,8 +156,10 @@
                 android:layout_height="wrap_content"
                 app:selectionRequired="false"
                 app:singleSelection="true" />
+            </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilCuenta"
                 style="@style/Widget.App.TextInputLayout.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -134,6 +168,23 @@
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/spCuenta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Cuenta que recibe el dinero (solo transferencias) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilCuentaDestino"
+                style="@style/Widget.App.TextInputLayout.Dropdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="@string/fin_cuenta_destino"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/spCuentaDestino"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="none" />
@@ -169,6 +220,52 @@
                     android:inputType="textCapSentences|textMultiLine"
                     android:minLines="2" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Foto del comprobante (opcional) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/fin_comprobante"
+                android:textAppearance="@style/TextAppearance.App.Overline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivFoto"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@color/card_stroke"
+                    android:contentDescription="@string/recibo_ver"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAdjuntarFoto"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/recibo_adjuntar"
+                    app:icon="@drawable/ic_receipt"
+                    app:iconGravity="textStart" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuitarFoto"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/recibo_quitar"
+                    android:textColor="@color/error_color"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <!-- Repetición (solo al crear) -->
             <com.google.android.material.card.MaterialCardView

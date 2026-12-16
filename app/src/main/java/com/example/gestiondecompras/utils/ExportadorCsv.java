@@ -68,14 +68,21 @@ public final class ExportadorCsv {
                     m.categoriaId != null && categorias != null ? categorias.get(m.categoriaId) : null;
             com.example.gestiondecompras.models.finanzas.Cuenta cu =
                     m.cuentaId != null && cuentas != null ? cuentas.get(m.cuentaId) : null;
+            String cuenta = cu != null ? cu.nombre : "";
+            if (m.esTransferencia()) {
+                com.example.gestiondecompras.models.finanzas.Cuenta destino =
+                        m.cuentaDestinoId != null && cuentas != null ? cuentas.get(m.cuentaDestinoId) : null;
+                cuenta = cuenta + " → " + (destino != null ? destino.nombre : "");
+            }
             filas.add(new String[]{
                     sdf.format(new Date(m.fechaEpoch)),
-                    m.esIngreso() ? "Ingreso" : "Gasto",
+                    m.esTransferencia() ? "Transferencia" : m.esIngreso() ? "Ingreso" : "Gasto",
                     m.descripcion,
                     c != null ? c.nombre : "",
-                    cu != null ? cu.nombre : "",
-                    // Gastos en negativo para poder sumar la columna directamente
-                    CsvUtils.importe(m.montoConSigno()),
+                    cuenta,
+                    // Gastos en negativo para poder sumar la columna directamente; las
+                    // transferencias van con su importe positivo (filtrar por Tipo para excluirlas)
+                    CsvUtils.importe(m.esTransferencia() ? m.monto : m.montoConSigno()),
                     m.notas
             });
         }

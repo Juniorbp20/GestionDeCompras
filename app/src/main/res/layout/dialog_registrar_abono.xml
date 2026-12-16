@@ -11,6 +11,7 @@
     android:paddingBottom="4dp">
 
     <TextView
+        android:id="@+id/tv_titulo_abono"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/abono_registrar"

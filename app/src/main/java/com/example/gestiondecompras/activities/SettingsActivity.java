@@ -233,7 +233,10 @@ public class SettingsActivity extends AppCompatActivity {
 
         binding.btnReset.setOnClickListener(v -> showResetConfirmation());
         binding.btnContact.setOnClickListener(v -> contactSupport());
+        binding.btnPrivacidad.setOnClickListener(v -> abrirPoliticaPrivacidad());
         binding.btnCheckUpdate.setOnClickListener(v -> checkUpdatesManually());
+        binding.btnCheckUpdate.setVisibility(com.example.gestiondecompras.BuildConfig.ACTUALIZADOR_GITHUB
+                ? android.view.View.VISIBLE : android.view.View.GONE);
         binding.btnSaveSettings.setOnClickListener(v -> saveSettings());
 
         binding.btnDriveBackup.setOnClickListener(v -> {
@@ -488,5 +491,14 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void checkUpdatesManually() {
         com.example.gestiondecompras.utils.UpdateHelper.checkAndPrompt(this, true);
+    }
+
+    private void abrirPoliticaPrivacidad() {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(getString(R.string.politica_privacidad_url))));
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.politica_privacidad_url, Toast.LENGTH_LONG).show();
+        }
     }
 }

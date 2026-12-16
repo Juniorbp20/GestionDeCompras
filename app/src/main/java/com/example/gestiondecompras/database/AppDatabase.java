@@ -21,11 +21,15 @@ import com.example.gestiondecompras.models.Tarjeta;
 import com.example.gestiondecompras.models.Tienda;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Cuenta;
+import com.example.gestiondecompras.models.finanzas.Deuda;
+import com.example.gestiondecompras.models.finanzas.Meta;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.models.finanzas.Presupuesto;
 import com.example.gestiondecompras.models.finanzas.Recurrente;
 import com.example.gestiondecompras.daos.finanzas.CategoriaFinDao;
 import com.example.gestiondecompras.daos.finanzas.CuentaDao;
+import com.example.gestiondecompras.daos.finanzas.DeudaDao;
+import com.example.gestiondecompras.daos.finanzas.MetaDao;
 import com.example.gestiondecompras.daos.finanzas.MovimientoDao;
 import com.example.gestiondecompras.daos.finanzas.PresupuestoDao;
 import com.example.gestiondecompras.daos.finanzas.RecurrenteDao;
@@ -42,9 +46,11 @@ import com.example.gestiondecompras.daos.finanzas.RecurrenteDao;
                 Cuenta.class,
                 Movimiento.class,
                 Presupuesto.class,
-                Recurrente.class
+                Recurrente.class,
+                Meta.class,
+                Deuda.class
         },
-        version = 9,
+        version = 10,
         exportSchema = true
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -194,13 +200,50 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * Finanzas: transferencias entre cuentas (cuenta_destino_id), ingresos generados por los
+     * abonos de los pedidos (abono_id, se borran en cascada con el abono) y foto del comprobante. SQLite no permite
+     * añadir claves foráneas con ALTER TABLE, así que la tabla se reconstruye conservando los datos.
+     * También crea las metas de ahorro (fin_metas) y las deudas personales (fin_deudas).
+     */
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fin_movimientos_nueva` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`tipo` TEXT, `monto` REAL NOT NULL, `fecha_epoch` INTEGER NOT NULL, `descripcion` TEXT, "
+                    + "`notas` TEXT, `categoria_id` INTEGER, `cuenta_id` INTEGER, `recurrente_id` INTEGER, "
+                    + "`cuenta_destino_id` INTEGER, `abono_id` INTEGER, `foto` TEXT, "
+                    + "FOREIGN KEY(`categoria_id`) REFERENCES `fin_categorias`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "
+                    + "FOREIGN KEY(`cuenta_id`) REFERENCES `fin_cuentas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "
+                    + "FOREIGN KEY(`cuenta_destino_id`) REFERENCES `fin_cuentas`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , "
+                    + "FOREIGN KEY(`abono_id`) REFERENCES `abonos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("INSERT INTO `fin_movimientos_nueva` (`id`, `tipo`, `monto`, `fecha_epoch`, `descripcion`, "
+                    + "`notas`, `categoria_id`, `cuenta_id`, `recurrente_id`) "
+                    + "SELECT `id`, `tipo`, `monto`, `fecha_epoch`, `descripcion`, `notas`, `categoria_id`, "
+                    + "`cuenta_id`, `recurrente_id` FROM `fin_movimientos`");
+            db.execSQL("DROP TABLE `fin_movimientos`");
+            db.execSQL("ALTER TABLE `fin_movimientos_nueva` RENAME TO `fin_movimientos`");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_categoria_id` ON `fin_movimientos` (`categoria_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_cuenta_id` ON `fin_movimientos` (`cuenta_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_fecha_epoch` ON `fin_movimientos` (`fecha_epoch`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_cuenta_destino_id` ON `fin_movimientos` (`cuenta_destino_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_fin_movimientos_abono_id` ON `fin_movimientos` (`abono_id`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fin_metas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`nombre` TEXT, `objetivo` REAL NOT NULL, `ahorrado` REAL NOT NULL, `fecha_epoch` INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fin_deudas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`tipo` TEXT, `persona` TEXT, `concepto` TEXT, `monto` REAL NOT NULL, `pagado` REAL NOT NULL, "
+                    + "`fecha_epoch` INTEGER NOT NULL)");
+        }
+    };
+
     public static AppDatabase getInstance(final android.content.Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "GestionCompras.db")
-                            .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                            .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+                                    MIGRATION_9_10)
                             // Solo las versiones 1-3 (anteriores a Room, sin migración posible) se
                             // recrean desde cero. Para cualquier versión nueva es obligatorio añadir
                             // su Migration: si falta, la app falla en pruebas en lugar de borrar en
@@ -226,4 +269,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract MovimientoDao movimientoDao();
     public abstract PresupuestoDao presupuestoDao();
     public abstract RecurrenteDao recurrenteDao();
+    public abstract MetaDao metaDao();
+    public abstract DeudaDao deudaDao();
 }

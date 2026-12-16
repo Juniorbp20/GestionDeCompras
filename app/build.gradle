@@ -11,6 +11,10 @@ def appVersionCode = (project.findProperty("versionCode")
         ?: System.getenv("APP_VERSION_CODE")
         ?: "1000000").toString().toInteger()
 
+// Compilación para Google Play (-Pplay): sin el actualizador propio desde GitHub, que las
+// políticas de Play no permiten (instalar APK descargados por la propia app).
+def compilacionPlay = project.hasProperty("play")
+
 android {
     namespace 'com.example.gestiondecompras'
     compileSdk 36
@@ -24,6 +28,8 @@ android {
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
+        buildConfigField "boolean", "ACTUALIZADOR_GITHUB", compilacionPlay ? "false" : "true"
+
         // Exporta el esquema de Room (app/schemas) para versionarlo y probar migraciones
         javaCompileOptions {
             annotationProcessorOptions {
@@ -35,6 +41,10 @@ android {
     sourceSets {
         // Los esquemas exportados se usan en las pruebas de migración (MigrationTestHelper)
         androidTest.assets.srcDirs += files("$projectDir/schemas")
+        // En la compilación para Play se quita el permiso de instalar paquetes
+        if (compilacionPlay) {
+            release.manifest.srcFile "src/play/AndroidManifest.xml"
+        }
     }
 
     buildFeatures {

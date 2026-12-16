@@ -102,15 +102,19 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Primera vez: muestra el tutorial de bienvenida y, al cerrarlo, pide el permiso de
-     * notificaciones. Las demás veces solo comprueba el permiso.
+     * notificaciones. Tras una actualización muestra antes las novedades; las demás veces solo
+     * comprueba el permiso.
      */
     private void mostrarTutorialOPermisos() {
         if (!TutorialActivity.yaVisto(this)) {
             // Se marca al lanzarlo para que no se repita si la pantalla se recrea
             TutorialActivity.marcarVisto(this);
+            // En una instalación nueva no se muestran las "Novedades" de esta versión
+            com.example.gestiondecompras.utils.Novedades.marcarVistas(this);
             lanzadorTutorial.launch(new Intent(this, TutorialActivity.class));
         } else {
-            askNotificationPermission();
+            // Tras actualizar: primero las novedades y, al cerrarlas, el permiso
+            com.example.gestiondecompras.utils.Novedades.mostrarSiCorresponde(this, this::askNotificationPermission);
         }
     }
 

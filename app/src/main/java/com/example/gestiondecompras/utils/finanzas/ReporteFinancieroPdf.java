@@ -18,6 +18,7 @@ import com.example.gestiondecompras.R;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.servicios.FinanzasServicio;
+import com.example.gestiondecompras.utils.Dinero;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -66,11 +67,13 @@ public final class ReporteFinancieroPdf {
             nuevaPagina();
             cabecera(rango);
             resumen(r);
+            negocio(r.negocio);
             tabla(context.getString(R.string.fin_gastos_por_categoria), r.gastosPorCategoria, r.gastos);
             tabla(context.getString(R.string.fin_ingresos_por_categoria), r.ingresosPorCategoria, r.ingresos);
             cuentas(r.porCuenta);
             meses(r.porMes);
             mayores(r.mayoresGastos, categorias);
+            metasYDeudas(r);
             doc.finishPage(pagina);
 
             File carpeta = new File(context.getCacheDir(), "pdfs");
@@ -204,6 +207,38 @@ public final class ReporteFinancieroPdf {
             fila(nombre, UiFinanzas.porcentaje(t.porcentaje) + "%", String.valueOf(t.cantidad), moneda(t.total), TEXTO, false);
         }
         fila(context.getString(R.string.fin_total), null, null, moneda(total), MARINO, true);
+    }
+
+    private void negocio(FinanzasServicio.ResumenNegocio n) {
+        if (n.pedidos == 0 && !Dinero.esPositivo(n.cobrado) && !Dinero.esPositivo(n.gastos)) return;
+        titulo(context.getString(R.string.fin_rep_negocio));
+        fila(context.getString(R.string.fin_rep_neg_ventas), null,
+                context.getResources().getQuantityString(R.plurals.fin_rep_neg_pedidos, n.pedidos, n.pedidos),
+                moneda(n.ventas), TEXTO, false);
+        fila(context.getString(R.string.fin_rep_neg_costo), null, null, "- " + moneda(n.costo), TEXTO, false);
+        fila(context.getString(R.string.fin_rep_neg_ganancia), null,
+                context.getString(R.string.fin_rep_neg_margen, UiFinanzas.porcentaje(n.margen)),
+                moneda(n.gananciaBruta), VERDE, false);
+        fila(context.getString(R.string.fin_rep_neg_gastos), null, null, "- " + moneda(n.gastos), ROJO, false);
+        fila(context.getString(R.string.fin_rep_neg_neta), null, null, moneda(n.gananciaNeta),
+                n.gananciaNeta < 0 ? ROJO : VERDE, true);
+        fila(context.getString(R.string.fin_rep_neg_cobrado), null, null, moneda(n.cobrado), MARINO, false);
+    }
+
+    private void metasYDeudas(FinanzasServicio.Reporte r) {
+        if (r.metas.isEmpty() && !Dinero.esPositivo(r.totalDebo) && !Dinero.esPositivo(r.totalMeDeben)) return;
+        titulo(context.getString(R.string.fin_rep_metas_deudas));
+        for (com.example.gestiondecompras.models.finanzas.Meta m : r.metas) {
+            double pct = m.objetivo > 0 ? Math.min(100, m.ahorrado * 100.0 / m.objetivo) : 0;
+            fila(m.nombre, moneda(m.ahorrado), UiFinanzas.porcentaje(pct) + "%", moneda(m.objetivo),
+                    m.estaCumplida() ? VERDE : TEXTO, false);
+        }
+        if (Dinero.esPositivo(r.totalDebo)) {
+            fila(context.getString(R.string.fin_rep_total_debo), null, null, moneda(r.totalDebo), ROJO, true);
+        }
+        if (Dinero.esPositivo(r.totalMeDeben)) {
+            fila(context.getString(R.string.fin_rep_total_me_deben), null, null, moneda(r.totalMeDeben), VERDE, true);
+        }
     }
 
     private void cuentas(List<FinanzasServicio.TotalCuenta> datos) {

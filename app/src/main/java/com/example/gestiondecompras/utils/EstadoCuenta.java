@@ -31,7 +31,8 @@ import java.util.Locale;
 
 /**
  * Estado de cuenta de un cliente: sus pedidos con saldo pendiente, lo abonado y el total que
- * debe. Se comparte como texto (WhatsApp) o como PDF. Nunca incluye costo ni ganancia.
+ * debe. Se comparte como texto o PDF (la imagen está en {@link EstadoCuentaImagen}). Nunca incluye
+ * costo ni ganancia.
  */
 public final class EstadoCuenta {
 
@@ -116,22 +117,6 @@ public final class EstadoCuenta {
         sb.append('\n').append(context.getString(R.string.estado_cuenta_total_texto,
                 DetallePedido.moneda(d.saldoPendiente)));
         return sb.toString();
-    }
-
-    /** Abre WhatsApp con el estado de cuenta dirigido al cliente (o el selector si no tiene teléfono). */
-    public static void enviarPorWhatsApp(@NonNull Context context, @NonNull Datos d) {
-        String numero = ContactoUtils.numeroWhatsApp(d.telefono);
-        if (numero.isEmpty()) {
-            compartirTexto(context, d);
-            return;
-        }
-        try {
-            String texto = java.net.URLEncoder.encode(texto(context, d), "UTF-8");
-            context.startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://wa.me/" + numero + "?text=" + texto)));
-        } catch (ActivityNotFoundException | java.io.UnsupportedEncodingException e) {
-            compartirTexto(context, d);
-        }
     }
 
     public static void compartirTexto(@NonNull Context context, @NonNull Datos d) {

@@ -106,6 +106,8 @@ public class NuevoPedidoViewModel extends AndroidViewModel {
     public void savePedido(Pedido pedido, Tarjeta tarjeta, double abonoInicial, String metodoAbono) {
         // La deuda de la tarjeta se recalcula dentro del servicio a partir de la base de datos
         executorService.execute(() -> {
+            // El abono inicial entra en la cuenta de Finanzas de su método: que existan las cuentas base
+            com.example.gestiondecompras.servicios.FinanzasServicio.asegurarCuentasBase(getApplication(), db);
             new PedidosServicio(db).guardarPedido(pedido, abonoInicial, metodoAbono);
             com.example.gestiondecompras.widgets.ResumenWidget.actualizar(getApplication());
         });

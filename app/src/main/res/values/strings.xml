@@ -44,6 +44,16 @@
     <string name="abono_excede_saldo">El abono supera el saldo pendiente</string>
     <string name="abono_total_menor_abonado">El total no puede ser menor a lo ya abonado</string>
     <string name="abono_saldo_actual_format">Saldo pendiente: %1$s</string>
+    <string name="pago_cliente_registrar">Registrar pago</string>
+    <string name="pago_cliente_aplicar">Aplicar pago</string>
+    <plurals name="pago_cliente_debe">
+        <item quantity="one">Debe %1$s en %2$d pedido. El pago se aplica primero al más antiguo.</item>
+        <item quantity="other">Debe %1$s en %2$d pedidos. El pago se aplica primero al más antiguo.</item>
+    </plurals>
+    <plurals name="pago_cliente_aplicado">
+        <item quantity="one">Pago de %1$s aplicado a %2$d pedido</item>
+        <item quantity="other">Pago de %1$s aplicado a %2$d pedidos</item>
+    </plurals>
     <string name="abono_info_format">Abonado: %1$s · Saldo: %2$s</string>
     <string name="abono_guardado">Abono registrado</string>
     <string name="abono_eliminado">Abono eliminado</string>
@@ -492,6 +502,36 @@
     <string name="fin_editar_movimiento">Editar movimiento</string>
     <string name="fin_tipo_ingreso">Ingreso</string>
     <string name="fin_tipo_gasto">Gasto</string>
+    <string name="fin_tipo_transferencia">Transferencia</string>
+    <string name="fin_tipo_transferir">Transferir</string>
+    <string name="fin_cuenta_origen">Desde la cuenta</string>
+    <string name="fin_cuenta_destino">Hacia la cuenta</string>
+    <string name="fin_transferencia_cuentas_requeridas">Elige la cuenta de origen y la de destino</string>
+    <string name="fin_transferencia_misma_cuenta">Las cuentas de origen y destino deben ser distintas</string>
+    <string name="fin_aviso_abono">Este ingreso viene de un abono de pedido. El monto y la fecha se cambian desde el pedido; aquí puedes ajustar la cuenta, la categoría y las notas.</string>
+    <string name="fin_abono_no_eliminable">Este ingreso viene de un abono. Para quitarlo, elimina el abono desde el historial del pedido.</string>
+    <string name="fin_chip_transferencias">Transferencias</string>
+    <string name="fin_importar_abonos">Importar abonos anteriores</string>
+    <string name="fin_importar_abonos_mensaje">Se registrarán %1$d abonos por %2$s como ingresos en «Cobros de pedidos», cada uno con su fecha y en la cuenta de su método de pago. Esto aumentará el saldo de tus cuentas.</string>
+    <string name="fin_importar_abonos_ninguno">Todos los abonos ya están registrados en Finanzas</string>
+    <string name="fin_importar_abonos_listo">Se importaron %1$d abonos</string>
+    <string name="fin_importar">Importar</string>
+    <string name="fin_comprobante">Comprobante</string>
+    <string name="fin_rep_negocio">Ganancia del negocio</string>
+    <string name="fin_rep_negocio_ayuda">Pedidos registrados en el periodo, menos los gastos de Finanzas</string>
+    <string name="fin_rep_neg_ventas">Ventas a clientes</string>
+    <string name="fin_rep_neg_costo">Costo de la mercancía</string>
+    <string name="fin_rep_neg_ganancia">Ganancia de los pedidos</string>
+    <string name="fin_rep_neg_margen">Margen %1$s %%</string>
+    <string name="fin_rep_neg_gastos">Gastos del periodo</string>
+    <string name="fin_rep_neg_neta">Ganancia neta</string>
+    <string name="fin_rep_neg_cobrado">Cobrado en el periodo</string>
+    <plurals name="fin_rep_neg_pedidos">
+        <item quantity="one">%1$d pedido</item>
+        <item quantity="other">%1$d pedidos</item>
+    </plurals>
+    <string name="fin_aviso_presupuesto_alerta">Guardado. Llevas el %1$s %% del presupuesto de %2$s (límite %3$s)</string>
+    <string name="fin_aviso_presupuesto_excedido">Guardado. Superaste el presupuesto de %1$s: %2$s de %3$s</string>
     <string name="fin_monto">Monto</string>
     <string name="fin_descripcion">Descripción</string>
     <string name="fin_notas">Notas (opcional)</string>
@@ -719,6 +759,15 @@
         <item quantity="one">%1$d pedido · Saldo %2$s</item>
         <item quantity="other">%1$d pedidos · Saldo %2$s</item>
     </plurals>
+    <plurals name="estado_cuenta_pedidos_pendientes">
+        <item quantity="one">%1$d pedido con saldo pendiente</item>
+        <item quantity="other">%1$d pedidos con saldo pendiente</item>
+    </plurals>
+    <string name="estado_cuenta_mas_pedidos">… y %1$d pedidos más</string>
+    <string name="estado_cuenta_linea_corta">Total %1$s · Abonado %2$s</string>
+    <string name="estado_cuenta_imagen_al_dia">Cuenta al día</string>
+    <string name="estado_cuenta_imagen">Compartir como imagen</string>
+    <string name="estado_cuenta_mensaje">Hola %1$s, te comparto tu estado de cuenta. Saldo pendiente: %2$s. ¡Gracias!</string>
 
     <!-- ===== Widget ===== -->
     <string name="widget_nombre">Resumen de cobros</string>
@@ -747,4 +796,57 @@
     <string name="resumen_imagen_pie">Gestión de Compras</string>
     <string name="resumen_imagen_generando">Preparando el resumen…</string>
     <string name="resumen_imagen_error">No se pudo crear la imagen del resumen</string>
+
+    <!-- Metas de ahorro -->
+    <string name="fin_metas">Metas de ahorro</string>
+    <string name="fin_nueva_meta">Nueva meta</string>
+    <string name="fin_editar_meta">Editar meta</string>
+    <string name="fin_metas_vacio">Aún no tienes metas. Crea una para ir apartando dinero para algo que quieras.</string>
+    <string name="fin_metas_resumen">Llevas ahorrado %1$s de %2$s entre todas tus metas.</string>
+    <string name="fin_meta_nombre">¿Para qué ahorras?</string>
+    <string name="fin_meta_objetivo">Monto objetivo</string>
+    <string name="fin_meta_ahorrado">Ahorrado hasta ahora</string>
+    <string name="fin_meta_detalle">%1$s de %2$s · %3$s</string>
+    <string name="fin_meta_faltan">Faltan %1$s</string>
+    <string name="fin_meta_cumplida">¡Cumplida!</string>
+    <string name="fin_meta_ya_cumplida">Ya alcanzaste esta meta; puedes seguir aportando.</string>
+    <string name="fin_meta_aportar">Aportar</string>
+    <string name="fin_meta_aportar_a">Aportar a «%1$s»</string>
+    <string name="fin_meta_retirar">Retirar</string>
+    <string name="fin_meta_retirar_de">Retirar de «%1$s»</string>
+    <string name="fin_meta_ahorrado_actual">Ahorrado: %1$s</string>
+    <string name="fin_meta_felicidades">¡Felicidades!</string>
+    <string name="fin_meta_felicidades_mensaje">Alcanzaste tu meta «%1$s».</string>
+    <string name="fin_meta_eliminar">Eliminar meta</string>
+    <string name="fin_meta_eliminar_mensaje">¿Eliminar la meta «%1$s»? Esta acción no se puede deshacer.</string>
+    <string name="fin_rep_metas_deudas">Metas de ahorro y deudas (estado actual)</string>
+    <string name="fin_rep_total_debo">Total que debo</string>
+    <string name="fin_rep_total_me_deben">Total que me deben</string>
+    <string name="politica_privacidad">Política de privacidad</string>
+    <string name="politica_privacidad_url" translatable="false">https://github.com/Juniorbp20/GestionDeCompras/blob/main/docs/PRIVACIDAD.md</string>
+    <string name="fin_monto_maximo">El monto no puede ser mayor que %1$s</string>
+
+    <!-- Deudas y préstamos personales -->
+    <string name="fin_deudas">Deudas y préstamos</string>
+    <string name="fin_nueva_deuda">Nueva deuda</string>
+    <string name="fin_editar_deuda">Editar deuda</string>
+    <string name="fin_deuda_debo">Debo</string>
+    <string name="fin_deuda_me_deben">Me deben</string>
+    <string name="fin_deuda_persona">Persona</string>
+    <string name="fin_deuda_persona_requerida">Escribe a quién corresponde</string>
+    <string name="fin_deuda_concepto">Concepto (opcional)</string>
+    <string name="fin_deuda_monto">Monto total</string>
+    <string name="fin_deuda_pagado">Pagado hasta ahora</string>
+    <string name="fin_deuda_pagado_de">Pagado %1$s de %2$s</string>
+    <string name="fin_deuda_pendiente">Pendiente: %1$s</string>
+    <string name="fin_deuda_saldada">Saldada</string>
+    <string name="fin_deuda_registrar_pago">Registrar pago</string>
+    <string name="fin_deuda_pago_a">Pago a %1$s</string>
+    <string name="fin_deuda_cobro_de">Cobro de %1$s</string>
+    <string name="fin_deuda_eliminar">Eliminar deuda</string>
+    <string name="fin_deuda_eliminar_mensaje">¿Eliminar la deuda con %1$s? Esta acción no se puede deshacer.</string>
+    <string name="fin_deudas_total_debo">En total debes %1$s.</string>
+    <string name="fin_deudas_total_me_deben">En total te deben %1$s.</string>
+    <string name="fin_deudas_vacio_debo">No tienes deudas registradas.</string>
+    <string name="fin_deudas_vacio_me_deben">Nadie te debe dinero por ahora.</string>
 </resources>

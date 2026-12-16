@@ -3,11 +3,15 @@ package com.example.gestiondecompras.activities;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -22,6 +26,9 @@ import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.models.finanzas.Recurrente;
 import com.example.gestiondecompras.servicios.FinanzasServicio;
 import com.example.gestiondecompras.utils.Dinero;
+import com.example.gestiondecompras.utils.HojaAcciones;
+import com.example.gestiondecompras.utils.Recibos;
+import com.example.gestiondecompras.utils.finanzas.CalculosFinancieros;
 import com.example.gestiondecompras.utils.finanzas.UiFinanzas;
 import com.example.gestiondecompras.utils.finanzas.VisualFinanzas;
 import com.google.android.material.chip.Chip;
@@ -32,7 +39,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Alta, edición y duplicado de ingresos y gastos. */
+/** Alta, edición y duplicado de ingresos, gastos y transferencias entre cuentas. */
 public class NuevoMovimientoActivity extends AppCompatActivity {
 
     public static final String EXTRA_ID = "extra_movimiento_id";
@@ -50,6 +57,23 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
     @Nullable private Long categoriaSeleccionada;
     private List<Cuenta> cuentas = new ArrayList<>();
     private int cuentaSeleccionada = 0;
+    /** Foto del comprobante (archivo en files/recibos) o null. */
+    @Nullable private String foto;
+    private boolean fotoRestaurada = false;
+    private static final String ESTADO_FOTO = "foto_movimiento";
+
+    private final ActivityResultLauncher<Uri> lanzadorCamara = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), exito -> {
+                if (Boolean.TRUE.equals(exito)) procesarFoto(Recibos.uriTemporalCamara(this), true);
+                else Recibos.borrarTemporalCamara(this);
+            });
+    private final ActivityResultLauncher<PickVisualMediaRequest> lanzadorGaleria = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) procesarFoto(uri, false);
+            });
+
+    /** Cuenta de destino de una transferencia (índice en {@link #cuentas} + 1; 0 = ninguna). */
+    private int cuentaDestinoSeleccionada = 0;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -60,15 +84,20 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         String tipoExtra = getIntent().getStringExtra(EXTRA_TIPO);
-        if (Movimiento.TIPO_INGRESO.equals(tipoExtra)) tipo = Movimiento.TIPO_INGRESO;
-        binding.grupoTipo.check(Movimiento.TIPO_INGRESO.equals(tipo) ? R.id.btnTipoIngreso : R.id.btnTipoGasto);
+        if (Movimiento.TIPO_INGRESO.equals(tipoExtra) || Movimiento.TIPO_TRANSFERENCIA.equals(tipoExtra)) {
+            tipo = tipoExtra;
+        }
+        binding.grupoTipo.check(botonDeTipo(tipo));
+        aplicarTipo();
         binding.grupoTipo.addOnButtonCheckedListener((grupo, id, marcado) -> {
             if (!marcado) return;
-            String nuevo = id == R.id.btnTipoIngreso ? Movimiento.TIPO_INGRESO : Movimiento.TIPO_GASTO;
+            String nuevo = id == R.id.btnTipoIngreso ? Movimiento.TIPO_INGRESO
+                    : id == R.id.btnTipoTransferencia ? Movimiento.TIPO_TRANSFERENCIA : Movimiento.TIPO_GASTO;
             if (!nuevo.equals(tipo)) {
                 tipo = nuevo;
                 categoriaSeleccionada = null;
-                cargarCategorias();
+                aplicarTipo();
+                if (!Movimiento.TIPO_TRANSFERENCIA.equals(tipo)) cargarCategorias();
             }
         });
 
@@ -79,7 +108,19 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         binding.btnGestionarCategorias.setOnClickListener(v ->
                 startActivity(new Intent(this, CategoriasFinActivity.class)));
         binding.spCuenta.setOnItemClickListener((p, v, pos, id) -> cuentaSeleccionada = pos);
+        binding.spCuentaDestino.setOnItemClickListener((p, v, pos, id) -> cuentaDestinoSeleccionada = pos);
         binding.btnGuardar.setOnClickListener(v -> guardar());
+        binding.btnAdjuntarFoto.setOnClickListener(v -> elegirOrigenFoto());
+        binding.ivFoto.setOnClickListener(v -> Recibos.abrir(this, foto));
+        binding.btnQuitarFoto.setOnClickListener(v -> {
+            foto = null;
+            mostrarFoto();
+        });
+        if (savedInstanceState != null) {
+            foto = savedInstanceState.getString(ESTADO_FOTO);
+            fotoRestaurada = true;
+            mostrarFoto();
+        }
 
         long idEdicion = getIntent().getLongExtra(EXTRA_ID, -1);
         long idDuplicar = getIntent().getLongExtra(EXTRA_DUPLICAR_ID, -1);
@@ -93,8 +134,8 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
                 runOnUiThread(() -> cargarMovimiento(m, esDuplicado));
             });
         } else {
-            cargarCategorias();
-            cargarCuentas(null);
+            if (!Movimiento.TIPO_TRANSFERENCIA.equals(tipo)) cargarCategorias();
+            cargarCuentas(null, null);
         }
     }
 
@@ -102,26 +143,66 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // Al volver de "Gestionar categorías" se refrescan los chips
-        if (binding.grupoCategorias.getChildCount() > 0) cargarCategorias();
+        if (binding.grupoCategorias.getChildCount() > 0 && !Movimiento.TIPO_TRANSFERENCIA.equals(tipo)) {
+            cargarCategorias();
+        }
     }
 
     private void cargarMovimiento(@Nullable Movimiento m, boolean esDuplicado) {
         if (m == null || isFinishing()) {
             cargarCategorias();
-            cargarCuentas(null);
+            cargarCuentas(null, null);
             return;
         }
         if (!esDuplicado) edicion = m;
         tipo = m.tipo;
-        binding.grupoTipo.check(m.esIngreso() ? R.id.btnTipoIngreso : R.id.btnTipoGasto);
+        binding.grupoTipo.check(botonDeTipo(tipo));
+        aplicarTipo();
         binding.etMonto.setText(String.format(java.util.Locale.US, "%.2f", m.monto));
         binding.etDescripcion.setText(m.descripcion);
         binding.etNotas.setText(m.notas);
+        // La foto no se copia al duplicar; al girar la pantalla se conserva la elegida
+        if (!esDuplicado && !fotoRestaurada) {
+            foto = m.foto;
+            mostrarFoto();
+        }
         if (!esDuplicado) fecha = m.fechaEpoch;
         binding.etFecha.setText(UiFinanzas.fechaCorta(fecha));
         categoriaSeleccionada = m.categoriaId;
-        cargarCategorias();
-        cargarCuentas(m.cuentaId);
+        if (!m.esTransferencia()) cargarCategorias();
+        cargarCuentas(m.cuentaId, m.cuentaDestinoId);
+        if (!esDuplicado && m.esDeAbono()) bloquearCamposDeAbono();
+    }
+
+    private static int botonDeTipo(String tipo) {
+        if (Movimiento.TIPO_INGRESO.equals(tipo)) return R.id.btnTipoIngreso;
+        if (Movimiento.TIPO_TRANSFERENCIA.equals(tipo)) return R.id.btnTipoTransferencia;
+        return R.id.btnTipoGasto;
+    }
+
+    /** Muestra u oculta los campos según sea ingreso/gasto (categoría) o transferencia (dos cuentas). */
+    private void aplicarTipo() {
+        boolean transferencia = Movimiento.TIPO_TRANSFERENCIA.equals(tipo);
+        binding.seccionCategoria.setVisibility(transferencia ? View.GONE : View.VISIBLE);
+        binding.tilCuentaDestino.setVisibility(transferencia ? View.VISIBLE : View.GONE);
+        binding.tilCuenta.setHint(transferencia ? R.string.fin_cuenta_origen : R.string.fin_cuenta);
+        // Las transferencias no se repiten (y la descripción es opcional)
+        if (transferencia) binding.swRepetir.setChecked(false);
+        binding.cardRepetir.setVisibility(transferencia || edicion != null ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Un ingreso generado por un abono solo admite cambiar cuenta, categoría, descripción y notas:
+     * el monto, la fecha y el tipo vienen del abono del pedido.
+     */
+    private void bloquearCamposDeAbono() {
+        binding.tvAvisoAbono.setVisibility(View.VISIBLE);
+        binding.grupoTipo.setEnabled(false);
+        for (int i = 0; i < binding.grupoTipo.getChildCount(); i++) {
+            binding.grupoTipo.getChildAt(i).setEnabled(false);
+        }
+        binding.etMonto.setEnabled(false);
+        binding.etFecha.setEnabled(false);
     }
 
     private void cargarCategorias() {
@@ -171,15 +252,17 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         }
     }
 
-    private void cargarCuentas(@Nullable Long cuentaId) {
+    private void cargarCuentas(@Nullable Long cuentaId, @Nullable Long cuentaDestinoId) {
         executor.execute(() -> {
             FinanzasServicio.asegurarCuentasBase(this, db);
             List<Cuenta> lista = db.cuentaDao().getActivas();
-            if (cuentaId != null) {
+            // Si se edita un movimiento con una cuenta archivada, se muestra igualmente
+            for (Long id : new Long[]{cuentaId, cuentaDestinoId}) {
+                if (id == null) continue;
                 boolean esta = false;
-                for (Cuenta c : lista) if (c.id == cuentaId) esta = true;
+                for (Cuenta c : lista) if (c.id == id) esta = true;
                 if (!esta) {
-                    Cuenta archivada = db.cuentaDao().getById(cuentaId);
+                    Cuenta archivada = db.cuentaDao().getById(id);
                     if (archivada != null) lista.add(archivada);
                 }
             }
@@ -189,9 +272,11 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
                 List<String> nombres = new ArrayList<>();
                 nombres.add(getString(R.string.fin_sin_cuenta));
                 cuentaSeleccionada = 0;
+                cuentaDestinoSeleccionada = 0;
                 for (int i = 0; i < lista.size(); i++) {
                     nombres.add(lista.get(i).nombre);
                     if (cuentaId != null && lista.get(i).id == cuentaId) cuentaSeleccionada = i + 1;
+                    if (cuentaDestinoId != null && lista.get(i).id == cuentaDestinoId) cuentaDestinoSeleccionada = i + 1;
                 }
                 // Por defecto al crear: la cuenta de efectivo (o la primera si no hay)
                 if (cuentaId == null && edicion == null && !lista.isEmpty()) {
@@ -205,6 +290,8 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
                 }
                 binding.spCuenta.setAdapter(new ArrayAdapter<>(this, R.layout.item_dropdown, nombres));
                 binding.spCuenta.setText(nombres.get(cuentaSeleccionada), false);
+                binding.spCuentaDestino.setAdapter(new ArrayAdapter<>(this, R.layout.item_dropdown, nombres));
+                binding.spCuentaDestino.setText(nombres.get(cuentaDestinoSeleccionada), false);
             });
         });
     }
@@ -234,12 +321,27 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
             binding.tilMonto.setError(getString(R.string.fin_monto_invalido));
             return;
         }
+        boolean transferencia = Movimiento.TIPO_TRANSFERENCIA.equals(tipo);
         String descripcion = String.valueOf(binding.etDescripcion.getText()).trim();
         if (descripcion.isEmpty()) {
-            binding.tilDescripcion.setError(getString(R.string.fin_descripcion_requerida));
-            return;
+            if (!transferencia) {
+                binding.tilDescripcion.setError(getString(R.string.fin_descripcion_requerida));
+                return;
+            }
+            descripcion = getString(R.string.fin_tipo_transferencia);
         }
-        if (categoriaSeleccionada == null) {
+        Long cuentaOrigen = idCuenta(cuentaSeleccionada);
+        Long cuentaDestino = idCuenta(cuentaDestinoSeleccionada);
+        if (transferencia) {
+            if (cuentaOrigen == null || cuentaDestino == null) {
+                Toast.makeText(this, R.string.fin_transferencia_cuentas_requeridas, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (cuentaOrigen.equals(cuentaDestino)) {
+                Toast.makeText(this, R.string.fin_transferencia_misma_cuenta, Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } else if (categoriaSeleccionada == null) {
             Toast.makeText(this, R.string.fin_categoria_requerida, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -251,22 +353,99 @@ public class NuevoMovimientoActivity extends AppCompatActivity {
         String notas = String.valueOf(binding.etNotas.getText()).trim();
         m.notas = notas.isEmpty() ? null : notas;
         m.fechaEpoch = fecha;
-        m.categoriaId = categoriaSeleccionada;
-        m.cuentaId = cuentaSeleccionada > 0 && cuentaSeleccionada <= cuentas.size()
-                ? cuentas.get(cuentaSeleccionada - 1).id : null;
+        m.categoriaId = transferencia ? null : categoriaSeleccionada;
+        m.cuentaId = cuentaOrigen;
+        m.cuentaDestinoId = transferencia ? cuentaDestino : null;
+        m.foto = foto;
 
-        boolean repetir = edicion == null && binding.swRepetir.isChecked();
+        boolean repetir = edicion == null && !transferencia && binding.swRepetir.isChecked();
         String frecuencia = frecuenciaElegida();
         binding.btnGuardar.setEnabled(false);
         executor.execute(() -> {
             FinanzasServicio servicio = new FinanzasServicio(db);
             if (repetir) servicio.guardarConRecurrencia(m, frecuencia);
             else servicio.guardarMovimiento(m);
+            // Aviso inmediato si este gasto deja su categoría cerca del límite o por encima
+            FinanzasServicio.EstadoPresupuesto presupuesto = Movimiento.TIPO_GASTO.equals(m.tipo)
+                    && m.categoriaId != null ? servicio.presupuestoDe(m.categoriaId, m.fechaEpoch) : null;
+            String aviso = textoAvisoPresupuesto(presupuesto);
             runOnUiThread(() -> {
-                Toast.makeText(this, R.string.fin_movimiento_guardado, Toast.LENGTH_SHORT).show();
+                if (aviso != null) {
+                    Toast.makeText(this, aviso, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, R.string.fin_movimiento_guardado, Toast.LENGTH_SHORT).show();
+                }
                 finish();
             });
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(ESTADO_FOTO, foto);
+    }
+
+    // ===== Foto del comprobante =====
+
+    private void elegirOrigenFoto() {
+        HojaAcciones.de(this, getString(R.string.recibo_adjuntar))
+                .accion(R.drawable.ic_photo_camera, R.string.recibo_tomar_foto, () -> {
+                    try {
+                        lanzadorCamara.launch(Recibos.uriTemporalCamara(this));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        Toast.makeText(this, R.string.no_app_disponible, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .accion(R.drawable.ic_image, R.string.recibo_elegir_galeria, () ->
+                        lanzadorGaleria.launch(new PickVisualMediaRequest.Builder()
+                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                .build()))
+                .mostrar();
+    }
+
+    /** Reduce y guarda la foto en segundo plano; luego la muestra en el formulario. */
+    private void procesarFoto(Uri origen, boolean esTemporal) {
+        binding.btnAdjuntarFoto.setEnabled(false);
+        executor.execute(() -> {
+            String nombre = Recibos.guardar(getApplicationContext(), origen);
+            if (esTemporal) Recibos.borrarTemporalCamara(getApplicationContext());
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                binding.btnAdjuntarFoto.setEnabled(true);
+                if (nombre == null) {
+                    Toast.makeText(this, R.string.recibo_error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                foto = nombre;
+                mostrarFoto();
+            });
+        });
+    }
+
+    private void mostrarFoto() {
+        int lado = Math.round(64 * getResources().getDisplayMetrics().density);
+        boolean tiene = foto != null && Recibos.mostrarMiniatura(binding.ivFoto, foto, lado);
+        if (!tiene) binding.ivFoto.setImageDrawable(null);
+        binding.ivFoto.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnQuitarFoto.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnAdjuntarFoto.setText(tiene ? R.string.recibo_cambiar : R.string.recibo_adjuntar);
+    }
+
+    @Nullable
+    private String textoAvisoPresupuesto(@Nullable FinanzasServicio.EstadoPresupuesto e) {
+        if (e == null || e.estado == CalculosFinancieros.EstadoPresupuesto.NORMAL) return null;
+        if (e.estado == CalculosFinancieros.EstadoPresupuesto.EXCEDIDO) {
+            return getString(R.string.fin_aviso_presupuesto_excedido, e.categoria.nombre,
+                    UiFinanzas.moneda(e.gastado), UiFinanzas.moneda(e.limite));
+        }
+        return getString(R.string.fin_aviso_presupuesto_alerta, UiFinanzas.porcentaje(e.porcentaje),
+                e.categoria.nombre, UiFinanzas.moneda(e.limite));
+    }
+
+    @Nullable
+    private Long idCuenta(int indice) {
+        return indice > 0 && indice <= cuentas.size() ? cuentas.get(indice - 1).id : null;
     }
 
     private String frecuenciaElegida() {

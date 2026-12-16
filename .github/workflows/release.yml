@@ -152,11 +152,27 @@ jobs:
             echo "No se encontró ningún APK en app/build/outputs/apk/release/" && exit 1
           fi
 
+      # AAB para subir a Google Play Console: sin el actualizador propio desde GitHub
+      - name: Compilar AAB firmado para Google Play
+        shell: bash
+        run: |
+          ./gradlew bundleRelease -Pplay \
+            -PversionName="${{ needs.prepare.outputs.version }}" \
+            -PversionCode="${{ needs.prepare.outputs.version_code }}"
+          FOUND_AAB=$(find app/build/outputs/bundle/release/ -name "*.aab" | head -n 1)
+          if [ -n "$FOUND_AAB" ]; then
+            mv "$FOUND_AAB" "GestionCompras-v${{ needs.prepare.outputs.version }}-play.aab"
+          else
+            echo "No se encontró ningún AAB en app/build/outputs/bundle/release/" && exit 1
+          fi
+
       - name: Subir artefacto del build
         uses: actions/upload-artifact@v4
         with:
           name: "apk-gestion-compras"
-          path: "./GestionCompras-*.apk"
+          path: |
+            ./GestionCompras-*.apk
+            ./GestionCompras-*.aab
           if-no-files-found: error
 
   publish-and-release:
@@ -165,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar APK del paso anterior
+      - name: Descargar APK y AAB del paso anterior
         uses: actions/download-artifact@v4
         with:
           name: "apk-gestion-compras"
@@ -181,6 +197,9 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: "Release ${{ needs.prepare.outputs.tag }}"
-          # Subimos directamente el APK firmado en lugar de un ZIP
-          files: ./*.apk
+          # APK firmado (instalación directa y actualizador de la app) y AAB para Google Play.
+          # El actualizador solo descarga archivos .apk, así que el .aab no le afecta.
+          files: |
+            ./*.apk
+            ./*.aab
           generate_release_notes: true

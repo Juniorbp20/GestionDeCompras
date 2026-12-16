@@ -29,4 +29,19 @@ public interface ReporteDao {
 
     @Query("SELECT SUM(ganancia) FROM pedidos WHERE 1=1" + FILTRO_FECHA)
     Double gananciaProyectada(Long desde, Long hasta, String busqueda);
+
+    /** Totales de los pedidos (no cancelados) registrados en el rango, para la ganancia del negocio. */
+    @Query("SELECT COUNT(*) AS cantidad, COALESCE(SUM(total_general), 0) AS ventas, "
+            + "COALESCE(SUM(monto_compra), 0) AS costo, COALESCE(SUM(ganancia), 0) AS ganancia "
+            + "FROM pedidos WHERE estado != 'cancelado' "
+            + "AND fecha_registro_epoch >= :desde AND fecha_registro_epoch <= :hasta")
+    TotalesPedidos totalesPedidos(long desde, long hasta);
+
+    /** Resultado de {@link #totalesPedidos}. */
+    class TotalesPedidos {
+        public int cantidad;
+        public double ventas;
+        public double costo;
+        public double ganancia;
+    }
 }
