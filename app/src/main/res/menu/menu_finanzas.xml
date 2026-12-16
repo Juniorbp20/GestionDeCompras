@@ -27,4 +27,9 @@
         android:icon="@drawable/ic_repeat"
         android:title="@string/fin_recurrentes"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/accion_importar_abonos"
+        android:icon="@drawable/ic_payments"
+        android:title="@string/fin_importar_abonos"
+        app:showAsAction="never" />
 </menu>

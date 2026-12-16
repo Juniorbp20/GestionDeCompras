@@ -93,4 +93,50 @@ public class MigracionTest {
         }
         db.close();
     }
+
+    @Test
+    public void migracion9a10_conservaMovimientosYPermiteTransferenciasYAbonos() throws Exception {
+        SupportSQLiteDatabase db = helper.createDatabase(BD, 9);
+        db.execSQL("INSERT INTO fin_cuentas (id, nombre, tipo, saldo_inicial, archivada) VALUES (1, 'Efectivo', 'efectivo', 0, 0)");
+        db.execSQL("INSERT INTO fin_cuentas (id, nombre, tipo, saldo_inicial, archivada) VALUES (2, 'Banco', 'banco', 0, 0)");
+        db.execSQL("INSERT INTO fin_movimientos (id, tipo, monto, fecha_epoch, descripcion, notas, categoria_id, "
+                + "cuenta_id, recurrente_id) VALUES (7, 'gasto', 50, 1000, 'Pan', 'nota', NULL, 1, NULL)");
+        db.execSQL("INSERT INTO clientes (id, nombre, apellido, telefono, email, direccion, activo) "
+                + "VALUES (1, 'Ana', 'Lopez', '809', 'a@b.c', '', 1)");
+        db.execSQL("INSERT INTO pedidos (id, cliente_id, cliente_nombre, tienda, monto_compra, ganancia, "
+                + "total_general, fecha_registro_epoch, notas, estado) "
+                + "VALUES (1, 1, 'Ana Lopez', 'Amazon', 100, 20, 120, 1000, NULL, 'pendiente')");
+        db.execSQL("INSERT INTO abonos (id, pedido_id, monto, fecha_epoch, metodo, notas) "
+                + "VALUES (1, 1, 60, 2000, 'Efectivo', NULL)");
+        db.close();
+
+        db = helper.runMigrationsAndValidate(BD, 10, true, AppDatabase.MIGRATION_9_10);
+
+        try (Cursor c = db.query("SELECT id, tipo, monto, descripcion, notas, cuenta_id, cuenta_destino_id, abono_id "
+                + "FROM fin_movimientos")) {
+            assertEquals(1, c.getCount());
+            assertTrue(c.moveToFirst());
+            assertEquals(7, c.getLong(0));
+            assertEquals("gasto", c.getString(1));
+            assertEquals(50, c.getDouble(2), 0.0);
+            assertEquals("Pan", c.getString(3));
+            assertEquals("nota", c.getString(4));
+            assertEquals(1, c.getLong(5));
+            assertTrue(c.isNull(6));
+            assertTrue(c.isNull(7));
+        }
+
+        // Las columnas nuevas admiten transferencias e ingresos ligados a un abono
+        db.execSQL("INSERT INTO fin_movimientos (tipo, monto, fecha_epoch, cuenta_id, cuenta_destino_id) "
+                + "VALUES ('transferencia', 30, 3000, 1, 2)");
+        db.execSQL("INSERT INTO fin_movimientos (tipo, monto, fecha_epoch, cuenta_id, abono_id) "
+                + "VALUES ('ingreso', 60, 2000, 1, 1)");
+        db.execSQL("PRAGMA foreign_keys = ON");
+        db.execSQL("DELETE FROM abonos WHERE id = 1");
+        try (Cursor c = db.query("SELECT COUNT(*) FROM fin_movimientos WHERE abono_id IS NOT NULL")) {
+            assertTrue(c.moveToFirst());
+            assertEquals(0, c.getInt(0));
+        }
+        db.close();
+    }
 }

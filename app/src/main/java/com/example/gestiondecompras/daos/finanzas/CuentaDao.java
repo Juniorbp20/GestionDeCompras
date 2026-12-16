@@ -33,11 +33,16 @@ public interface CuentaDao {
     @Query("SELECT * FROM fin_cuentas WHERE TRIM(LOWER(nombre)) = TRIM(LOWER(:nombre)) LIMIT 1")
     Cuenta buscarPorNombre(String nombre);
 
-    @Query("SELECT COUNT(*) FROM fin_movimientos WHERE cuenta_id = :id")
+    @Query("SELECT COUNT(*) FROM fin_movimientos WHERE cuenta_id = :id OR cuenta_destino_id = :id")
     int contarMovimientos(long id);
 
-    /** Ingresos menos gastos de la cuenta (sin el saldo inicial). */
-    @Query("SELECT COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END), 0) "
-            + "FROM fin_movimientos WHERE cuenta_id = :id")
+    /**
+     * Variación del saldo de la cuenta (sin el saldo inicial): ingresos menos gastos, menos las
+     * transferencias que salen de ella y más las que entran.
+     */
+    @Query("SELECT COALESCE((SELECT SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END) "
+            + "FROM fin_movimientos WHERE cuenta_id = :id), 0) "
+            + "+ COALESCE((SELECT SUM(monto) FROM fin_movimientos "
+            + "WHERE tipo = 'transferencia' AND cuenta_destino_id = :id), 0)")
     double movimientoNeto(long id);
 }

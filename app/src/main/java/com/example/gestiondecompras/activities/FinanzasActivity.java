@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.gestiondecompras.R;
@@ -17,6 +18,7 @@ import com.example.gestiondecompras.fragments.finanzas.ReportesFragment;
 import com.example.gestiondecompras.fragments.finanzas.ResumenFragment;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
+import com.example.gestiondecompras.servicios.FinanzasServicio;
 import com.example.gestiondecompras.utils.BorradoConDeshacer;
 import com.example.gestiondecompras.utils.ExportadorCsv;
 import com.example.gestiondecompras.utils.HojaAcciones;
@@ -24,6 +26,7 @@ import com.example.gestiondecompras.utils.NavegacionInferior;
 import com.example.gestiondecompras.utils.finanzas.Periodo;
 import com.example.gestiondecompras.utils.finanzas.UiFinanzas;
 import com.example.gestiondecompras.viewmodels.FinanzasViewModel;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.List;
@@ -82,6 +85,8 @@ public class FinanzasActivity extends AppCompatActivity {
                 startActivity(new Intent(this, RecurrentesActivity.class));
             } else if (id == R.id.accion_exportar_csv) {
                 exportarCsv();
+            } else if (id == R.id.accion_importar_abonos) {
+                importarAbonos();
             } else {
                 return false;
             }
@@ -177,22 +182,33 @@ public class FinanzasActivity extends AppCompatActivity {
     public void mostrarAcciones(Movimiento m) {
         CategoriaFin cat = m.categoriaId != null && viewModel.getCategorias().getValue() != null
                 ? viewModel.getCategorias().getValue().get(m.categoriaId) : null;
+        String detalle = m.esTransferencia()
+                ? UiFinanzas.rutaTransferencia(this, m, viewModel.getCuentas().getValue())
+                : cat != null ? cat.nombre : null;
         String subtitulo = UiFinanzas.montoConSigno(m) + " · " + UiFinanzas.fechaCorta(m.fechaEpoch)
-                + (cat != null ? " · " + cat.nombre : "");
-        HojaAcciones.de(this, m.descripcion)
+                + (detalle != null ? " · " + detalle : "");
+        HojaAcciones hoja = HojaAcciones.de(this, m.descripcion)
                 .subtitulo(subtitulo)
                 .accion(R.drawable.ic_edit, R.string.accion_editar, () -> editar(m))
                 .accion(R.drawable.ic_add_circle, R.string.fin_duplicar, () -> {
                     Intent i = new Intent(this, NuevoMovimientoActivity.class);
                     i.putExtra(NuevoMovimientoActivity.EXTRA_DUPLICAR_ID, m.id);
                     startActivity(i);
-                })
-                .peligrosa(R.drawable.ic_delete, R.string.accion_eliminar, () -> eliminarConDeshacer(m))
-                .mostrar();
+                });
+        // Los ingresos de abonos se eliminan desde el pedido, no desde Finanzas
+        if (!m.esDeAbono()) {
+            hoja.peligrosa(R.drawable.ic_delete, R.string.accion_eliminar, () -> eliminarConDeshacer(m));
+        }
+        hoja.mostrar();
     }
 
     /** Oculta el movimiento y lo borra al cerrarse el aviso, salvo que se pulse "Deshacer". */
     public void eliminarConDeshacer(Movimiento m) {
+        if (m.esDeAbono()) {
+            Toast.makeText(this, R.string.fin_abono_no_eliminable, Toast.LENGTH_LONG).show();
+            viewModel.cargarMovimientos(); // devuelve la fila si se deslizó
+            return;
+        }
         Fragment frag = getSupportFragmentManager().findFragmentByTag(TAG_MOVIMIENTOS);
         borrado.eliminar(binding.getRoot(), binding.fabNuevoMovimiento,
                 getString(R.string.fin_movimiento_eliminado),
@@ -202,6 +218,33 @@ public class FinanzasActivity extends AppCompatActivity {
                     viewModel.eliminar(m);
                     viewModel.cargarMovimientos();
                 });
+    }
+
+    /** Registra en Finanzas los abonos de pedidos anteriores a este enlace (tras confirmarlo). */
+    private void importarAbonos() {
+        MutableLiveData<FinanzasServicio.AbonosPendientes> pendientes = new MutableLiveData<>();
+        pendientes.observe(this, p -> {
+            if (p == null) return;
+            if (p.cantidad == 0) {
+                Toast.makeText(this, R.string.fin_importar_abonos_ninguno, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.fin_importar_abonos)
+                    .setMessage(getString(R.string.fin_importar_abonos_mensaje, p.cantidad, UiFinanzas.moneda(p.total)))
+                    .setNegativeButton(R.string.accion_cancelar, null)
+                    .setPositiveButton(R.string.fin_importar, (d, w) -> {
+                        MutableLiveData<Integer> creados = new MutableLiveData<>();
+                        creados.observe(this, n -> {
+                            if (n == null) return;
+                            Toast.makeText(this, getString(R.string.fin_importar_abonos_listo, n),
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                        viewModel.importarAbonos(creados);
+                    })
+                    .show();
+        });
+        viewModel.consultarAbonosSinIngreso(pendientes);
     }
 
     private void exportarCsv() {

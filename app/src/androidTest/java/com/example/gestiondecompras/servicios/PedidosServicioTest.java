@@ -1,6 +1,7 @@
 package com.example.gestiondecompras.servicios;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -11,6 +12,9 @@ import com.example.gestiondecompras.models.Abono;
 import com.example.gestiondecompras.models.Cliente;
 import com.example.gestiondecompras.models.Pedido;
 import com.example.gestiondecompras.models.Tarjeta;
+import com.example.gestiondecompras.models.finanzas.CategoriaFin;
+import com.example.gestiondecompras.models.finanzas.Cuenta;
+import com.example.gestiondecompras.models.finanzas.Movimiento;
 
 import org.junit.After;
 import org.junit.Before;
@@ -137,5 +141,98 @@ public class PedidosServicioTest {
         servicio.eliminarAbono(p, abonos.get(0));
 
         assertEquals(Pedido.ESTADO_PENDIENTE, db.pedidoDao().getPedidoById(id).estado);
+    }
+
+    // ===== Abonos en Finanzas =====
+
+    private long cuenta(String nombre, String tipo) {
+        Cuenta c = new Cuenta();
+        c.nombre = nombre;
+        c.tipo = tipo;
+        return db.cuentaDao().insert(c);
+    }
+
+    private List<Movimiento> ingresosDeAbonos() {
+        List<Movimiento> lista = new java.util.ArrayList<>();
+        for (Movimiento m : db.movimientoDao().recientes(100)) {
+            if (m.esDeAbono()) lista.add(m);
+        }
+        return lista;
+    }
+
+    @Test
+    public void abonos_seRegistranComoIngresosEnLaCuentaDeSuMetodo() {
+        long efectivo = cuenta("Efectivo", Cuenta.TIPO_EFECTIVO);
+        long transferencia = cuenta("Transferencia", Cuenta.TIPO_BANCO);
+
+        Pedido p = pedido(tarjetaA, 500.0, 100.0);
+        p.articulo = "Audífonos";
+        long id = servicio.guardarPedido(p, 200.0, Abono.METODO_EFECTIVO);
+        servicio.registrarAbono(db.pedidoDao().getPedidoById(id), 150.0, Abono.METODO_TRANSFERENCIA, "parte");
+
+        List<Movimiento> ingresos = ingresosDeAbonos();
+        assertEquals(2, ingresos.size());
+        CategoriaFin cobros = db.categoriaFinDao().buscarPorNombre(CategoriaFin.TIPO_INGRESO,
+                FinanzasServicio.CATEGORIA_COBROS);
+        for (Movimiento m : ingresos) {
+            assertEquals(Movimiento.TIPO_INGRESO, m.tipo);
+            assertEquals(Long.valueOf(cobros.id), m.categoriaId);
+            assertEquals("Abono de Ana · Audífonos", m.descripcion);
+            if (m.monto == 200.0) assertEquals(Long.valueOf(efectivo), m.cuentaId);
+            else {
+                assertEquals(150.0, m.monto, 0.0);
+                assertEquals(Long.valueOf(transferencia), m.cuentaId);
+                assertEquals("parte", m.notas);
+            }
+        }
+    }
+
+    @Test
+    public void eliminarAbonoOPedido_borraSusIngresosDeFinanzas() {
+        cuenta("Efectivo", Cuenta.TIPO_EFECTIVO);
+        long id = servicio.guardarPedido(pedido(tarjetaA, 500.0, 100.0), 100.0, Abono.METODO_EFECTIVO);
+        Pedido p = db.pedidoDao().getPedidoById(id);
+        servicio.registrarAbono(p, 50.0, Abono.METODO_EFECTIVO, null);
+        assertEquals(2, ingresosDeAbonos().size());
+
+        Abono abono = db.abonoDao().getAbonosPorPedido(id).get(0);
+        servicio.eliminarAbono(p, abono);
+        assertEquals(1, ingresosDeAbonos().size());
+
+        servicio.eliminarPedido(db.pedidoDao().getPedidoById(id));
+        assertEquals(0, ingresosDeAbonos().size());
+    }
+
+    @Test
+    public void ingresoDeAbono_noSeEliminaDesdeFinanzas() {
+        long id = servicio.guardarPedido(pedido(tarjetaA, 500.0, 100.0), 100.0, Abono.METODO_EFECTIVO);
+        Movimiento m = ingresosDeAbonos().get(0);
+        assertFalse(new FinanzasServicio(db).eliminarMovimiento(m));
+        assertEquals(1, ingresosDeAbonos().size());
+        assertEquals(100.0, db.abonoDao().getTotalAbonado(id), 0.0);
+    }
+
+    @Test
+    public void importarAbonosAnteriores_registraSoloLosQueFaltanUnaVez() {
+        cuenta("Efectivo", Cuenta.TIPO_EFECTIVO);
+        long id = servicio.guardarPedido(pedido(tarjetaA, 500.0, 100.0), 0, null);
+        // Abonos guardados directamente, como los que existían antes del enlace con Finanzas
+        for (double monto : new double[]{40.0, 60.5}) {
+            Abono a = new Abono();
+            a.pedidoId = id;
+            a.monto = monto;
+            a.fechaEpoch = 1000;
+            a.metodo = Abono.METODO_EFECTIVO;
+            db.abonoDao().insert(a);
+        }
+        FinanzasServicio finanzas = new FinanzasServicio(db);
+        FinanzasServicio.AbonosPendientes pendientes = finanzas.abonosSinIngreso();
+        assertEquals(2, pendientes.cantidad);
+        assertEquals(100.5, pendientes.total, 0.0);
+
+        assertEquals(2, finanzas.importarAbonosAnteriores());
+        assertEquals(0, finanzas.importarAbonosAnteriores());
+        assertEquals(2, ingresosDeAbonos().size());
+        assertEquals(1000L, ingresosDeAbonos().get(0).fechaEpoch);
     }
 }

@@ -191,4 +191,68 @@ public class FinanzasServicioTest {
         assertEquals(1, db.movimientoDao().buscar("", null, banco, null, null, 100.0, 600.0, "").size());
         assertEquals(1, db.movimientoDao().buscar("", null, null, null, null, null, null, "Sueldo").size());
     }
+
+    // ===== Transferencias =====
+
+    private Movimiento transferencia(double monto, long origen, long destino, long fecha) {
+        Movimiento m = new Movimiento();
+        m.tipo = Movimiento.TIPO_TRANSFERENCIA;
+        m.monto = monto;
+        m.categoriaId = comida; // se descarta: las transferencias no tienen categoría
+        m.cuentaId = origen;
+        m.cuentaDestinoId = destino;
+        m.fechaEpoch = fecha;
+        m.descripcion = "Depósito";
+        servicio.guardarMovimiento(m);
+        return m;
+    }
+
+    private double saldo(long cuentaId) {
+        for (FinanzasServicio.SaldoCuenta s : servicio.saldosCuentas(true)) {
+            if (s.cuenta.id == cuentaId) return s.saldo;
+        }
+        throw new AssertionError("Cuenta no encontrada");
+    }
+
+    @Test
+    public void transferencia_mueveSaldoEntreCuentasSinContarComoIngresoNiGasto() {
+        movimiento(Movimiento.TIPO_GASTO, 20, comida, efectivo, fecha(2026, 11, 2));
+        Movimiento t = transferencia(50, efectivo, banco, fecha(2026, 11, 3));
+
+        assertNull(db.movimientoDao().getById(t.id).categoriaId);
+        assertEquals(30.0, saldo(efectivo), 0.0);   // 100 - 20 - 50
+        assertEquals(50.0, saldo(banco), 0.0);
+
+        long[] nov = FinanzasServicio.rangoMes(fecha(2026, 11, 15), 0);
+        long[] oct = FinanzasServicio.rangoMes(fecha(2026, 11, 15), -1);
+        FinanzasServicio.ResumenPeriodo r = servicio.resumen(nov[0], nov[1], oct[0], oct[1]);
+        assertEquals(0.0, r.ingresos, 0.0);
+        assertEquals(20.0, r.gastos, 0.0);
+        assertEquals(1, r.cantidad);
+
+        FinanzasServicio.Reporte rep = servicio.reporte(nov[0], nov[1]);
+        assertEquals(20.0, rep.gastos, 0.0);
+        for (FinanzasServicio.TotalCuenta tc : rep.porCuenta) {
+            if (tc.cuenta != null && tc.cuenta.id == banco) {
+                throw new AssertionError("La transferencia no debe aparecer como ingreso del banco");
+            }
+        }
+        for (FinanzasServicio.PuntoMes p : rep.porMes) {
+            if ("2026-11".equals(p.clave)) {
+                assertEquals(0.0, p.ingresos, 0.0);
+                assertEquals(20.0, p.gastos, 0.0);
+            }
+        }
+    }
+
+    @Test
+    public void transferencia_apareceAlFiltrarPorCualquieraDeSusCuentas() {
+        transferencia(10, efectivo, banco, fecha(2026, 11, 3));
+        assertEquals(1, db.movimientoDao().buscar("", null, banco, null, null, null, null, "").size());
+        assertEquals(1, db.movimientoDao().buscar("", null, efectivo, null, null, null, null, "").size());
+        assertEquals(1, db.movimientoDao().buscar(Movimiento.TIPO_TRANSFERENCIA, null, null, null, null,
+                null, null, "").size());
+        // Una cuenta con transferencias no se borra: se archiva
+        assertEquals(1, db.cuentaDao().contarMovimientos(banco));
+    }
 }

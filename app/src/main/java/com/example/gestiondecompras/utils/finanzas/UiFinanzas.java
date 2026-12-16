@@ -33,9 +33,18 @@ public final class UiFinanzas {
         return String.format(Locale.getDefault(), "RD$ %,.2f", monto);
     }
 
-    /** "+ RD$ 100.00" para ingresos y "- RD$ 100.00" para gastos. */
+    /** "+ RD$ 100.00" para ingresos, "- RD$ 100.00" para gastos y "RD$ 100.00" para transferencias. */
     public static String montoConSigno(Movimiento m) {
+        if (m.esTransferencia()) return moneda(m.monto);
         return (m.esIngreso() ? "+ " : "- ") + moneda(m.monto);
+    }
+
+    /** "Efectivo → Banco" (con "Sin cuenta" si alguna ya no existe). */
+    public static String rutaTransferencia(Context ctx, Movimiento m, @Nullable Map<Long, Cuenta> cuentas) {
+        Cuenta origen = m.cuentaId != null && cuentas != null ? cuentas.get(m.cuentaId) : null;
+        Cuenta destino = m.cuentaDestinoId != null && cuentas != null ? cuentas.get(m.cuentaDestinoId) : null;
+        String sinCuenta = ctx.getString(R.string.fin_sin_cuenta);
+        return (origen != null ? origen.nombre : sinCuenta) + " → " + (destino != null ? destino.nombre : sinCuenta);
     }
 
     /** Importe con signo según sea positivo o negativo. */
@@ -74,6 +83,10 @@ public final class UiFinanzas {
                                          @Nullable Map<Long, CategoriaFin> categorias,
                                          @Nullable Map<Long, Cuenta> cuentas, boolean conFecha) {
         Context ctx = fila.getContext();
+        if (m.esTransferencia()) {
+            enlazarTransferencia(fila, m, cuentas, conFecha);
+            return;
+        }
         CategoriaFin cat = m.categoriaId != null && categorias != null ? categorias.get(m.categoriaId) : null;
         Cuenta cuenta = m.cuentaId != null && cuentas != null ? cuentas.get(m.cuentaId) : null;
 
@@ -92,5 +105,28 @@ public final class UiFinanzas {
         TextView monto = fila.findViewById(R.id.tvMonto);
         monto.setText(montoConSigno(m));
         monto.setTextColor(ContextCompat.getColor(ctx, m.esIngreso() ? R.color.success_color : R.color.error_color));
+    }
+
+    /** Fila de una transferencia: icono neutro, "Origen → Destino" y el importe sin signo. */
+    private static void enlazarTransferencia(@NonNull View fila, @NonNull Movimiento m,
+                                             @Nullable Map<Long, Cuenta> cuentas, boolean conFecha) {
+        Context ctx = fila.getContext();
+        ImageView icono = fila.findViewById(R.id.ivIcono);
+        int color = ContextCompat.getColor(ctx, R.color.primary_color);
+        icono.setImageResource(R.drawable.ic_swap);
+        icono.setImageTintList(ColorStateList.valueOf(color));
+        icono.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 38)));
+
+        String descripcion = m.descripcion != null && !m.descripcion.isEmpty() ? m.descripcion
+                : ctx.getString(R.string.fin_tipo_transferencia);
+        ((TextView) fila.findViewById(R.id.tvDescripcion)).setText(descripcion);
+
+        StringBuilder detalle = new StringBuilder(rutaTransferencia(ctx, m, cuentas));
+        if (conFecha) detalle.append(" · ").append(fechaCorta(m.fechaEpoch));
+        ((TextView) fila.findViewById(R.id.tvDetalle)).setText(detalle);
+
+        TextView monto = fila.findViewById(R.id.tvMonto);
+        monto.setText(montoConSigno(m));
+        monto.setTextColor(ContextCompat.getColor(ctx, R.color.gray_dark));
     }
 }

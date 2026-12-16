@@ -143,6 +143,23 @@ public class FinanzasViewModel extends AndroidViewModel {
         cargarPanel();
     }
 
+    /** Cuántos abonos de pedidos faltan por registrar en Finanzas (y por cuánto). */
+    public void consultarAbonosSinIngreso(MutableLiveData<FinanzasServicio.AbonosPendientes> resultado) {
+        executor.execute(() -> resultado.postValue(servicio.abonosSinIngreso()));
+    }
+
+    /** Registra como ingresos los abonos anteriores y recarga los datos. */
+    public void importarAbonos(MutableLiveData<Integer> resultado) {
+        executor.execute(() -> {
+            FinanzasServicio.asegurarCuentasBase(getApplication(), db);
+            int creados = servicio.importarAbonosAnteriores();
+            categorias.postValue(servicio.mapaCategorias());
+            resultado.postValue(creados);
+        });
+        cargarPanel();
+        cargarMovimientos();
+    }
+
     @Override
     protected void onCleared() {
         super.onCleared();

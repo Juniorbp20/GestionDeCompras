@@ -97,7 +97,8 @@ public class MovimientosFragment extends Fragment implements MovimientosAdapter.
             if (actualizandoUi) return;
             FinanzasViewModel.Filtro f = viewModel.getFiltro();
             f.tipo = ids.contains(R.id.chipIngresos) ? Movimiento.TIPO_INGRESO
-                    : ids.contains(R.id.chipGastos) ? Movimiento.TIPO_GASTO : "";
+                    : ids.contains(R.id.chipGastos) ? Movimiento.TIPO_GASTO
+                    : ids.contains(R.id.chipTransferencias) ? Movimiento.TIPO_TRANSFERENCIA : "";
             viewModel.setFiltro(f);
         });
         binding.btnFiltros.setOnClickListener(v -> mostrarFiltros());
@@ -124,7 +125,8 @@ public class MovimientosFragment extends Fragment implements MovimientosAdapter.
             binding.etBuscar.setText(f.texto);
         }
         binding.grupoTipo.check(Movimiento.TIPO_INGRESO.equals(f.tipo) ? R.id.chipIngresos
-                : Movimiento.TIPO_GASTO.equals(f.tipo) ? R.id.chipGastos : R.id.chipTodos);
+                : Movimiento.TIPO_GASTO.equals(f.tipo) ? R.id.chipGastos
+                : Movimiento.TIPO_TRANSFERENCIA.equals(f.tipo) ? R.id.chipTransferencias : R.id.chipTodos);
         actualizandoUi = false;
     }
 
@@ -144,6 +146,7 @@ public class MovimientosFragment extends Fragment implements MovimientosAdapter.
 
         double ingresos = 0, gastos = 0;
         for (Movimiento m : datos) {
+            if (m.esTransferencia()) continue; // solo mueven dinero entre cuentas
             if (m.esIngreso()) ingresos = Dinero.sumar(ingresos, m.monto);
             else gastos = Dinero.sumar(gastos, m.monto);
         }

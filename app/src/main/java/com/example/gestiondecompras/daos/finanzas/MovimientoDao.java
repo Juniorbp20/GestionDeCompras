@@ -33,7 +33,7 @@ public interface MovimientoDao {
             + "LEFT JOIN fin_categorias c ON c.id = m.categoria_id "
             + "WHERE (:tipo = '' OR m.tipo = :tipo) "
             + "AND (:categoriaId IS NULL OR m.categoria_id = :categoriaId) "
-            + "AND (:cuentaId IS NULL OR m.cuenta_id = :cuentaId) "
+            + "AND (:cuentaId IS NULL OR m.cuenta_id = :cuentaId OR m.cuenta_destino_id = :cuentaId) "
             + "AND (:desde IS NULL OR m.fecha_epoch >= :desde) "
             + "AND (:hasta IS NULL OR m.fecha_epoch <= :hasta) "
             + "AND (:montoMin IS NULL OR m.monto >= :montoMin) "
@@ -51,7 +51,9 @@ public interface MovimientoDao {
             + "WHERE tipo = :tipo AND fecha_epoch >= :desde AND fecha_epoch <= :hasta")
     double total(String tipo, long desde, long hasta);
 
-    @Query("SELECT COUNT(*) FROM fin_movimientos WHERE fecha_epoch >= :desde AND fecha_epoch <= :hasta")
+    /** Ingresos y gastos del rango (las transferencias no cuentan). */
+    @Query("SELECT COUNT(*) FROM fin_movimientos WHERE tipo IN ('ingreso', 'gasto') "
+            + "AND fecha_epoch >= :desde AND fecha_epoch <= :hasta")
     int cantidad(long desde, long hasta);
 
     @Query("SELECT categoria_id AS grupo_id, NULL AS clave, tipo, SUM(monto) AS total, COUNT(*) AS cantidad "
@@ -60,14 +62,16 @@ public interface MovimientoDao {
     List<TotalPorGrupo> totalesPorCategoria(String tipo, long desde, long hasta);
 
     @Query("SELECT cuenta_id AS grupo_id, NULL AS clave, tipo, SUM(monto) AS total, COUNT(*) AS cantidad "
-            + "FROM fin_movimientos WHERE fecha_epoch >= :desde AND fecha_epoch <= :hasta "
+            + "FROM fin_movimientos WHERE tipo IN ('ingreso', 'gasto') "
+            + "AND fecha_epoch >= :desde AND fecha_epoch <= :hasta "
             + "GROUP BY cuenta_id, tipo ORDER BY total DESC")
     List<TotalPorGrupo> totalesPorCuenta(long desde, long hasta);
 
     /** Totales por mes (clave "AAAA-MM", hora local) y tipo. */
     @Query("SELECT NULL AS grupo_id, strftime('%Y-%m', fecha_epoch / 1000, 'unixepoch', 'localtime') AS clave, "
             + "tipo, SUM(monto) AS total, COUNT(*) AS cantidad FROM fin_movimientos "
-            + "WHERE fecha_epoch >= :desde AND fecha_epoch <= :hasta GROUP BY clave, tipo ORDER BY clave")
+            + "WHERE tipo IN ('ingreso', 'gasto') AND fecha_epoch >= :desde AND fecha_epoch <= :hasta "
+            + "GROUP BY clave, tipo ORDER BY clave")
     List<TotalPorGrupo> totalesPorMes(long desde, long hasta);
 
     @Query("SELECT * FROM fin_movimientos WHERE tipo = :tipo AND fecha_epoch >= :desde AND fecha_epoch <= :hasta "
@@ -84,4 +88,7 @@ public interface MovimientoDao {
     @Query("SELECT * FROM fin_movimientos WHERE descripcion LIKE '%' || :texto || '%' "
             + "OR notas LIKE '%' || :texto || '%' ORDER BY fecha_epoch DESC LIMIT :limite")
     List<Movimiento> buscarTexto(String texto, int limite);
+
+    @Query("SELECT * FROM fin_movimientos WHERE abono_id = :abonoId LIMIT 1")
+    Movimiento getPorAbono(long abonoId);
 }

@@ -62,6 +62,8 @@ public class ListaPedidosViewModel extends AndroidViewModel {
     public void registrarAbono(Pedido pedido, double monto, String metodo, String notas,
                                MutableLiveData<Boolean> resultado) {
         executorService.execute(() -> {
+            // El abono entra en la cuenta de Finanzas de su método: que existan las cuentas base
+            com.example.gestiondecompras.servicios.FinanzasServicio.asegurarCuentasBase(getApplication(), db);
             new PedidosServicio(db).registrarAbono(pedido, monto, metodo, notas);
             resultado.postValue(true);
         });

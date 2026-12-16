@@ -7,6 +7,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.gestiondecompras.database.AppDatabase;
+import com.example.gestiondecompras.models.Abono;
+import com.example.gestiondecompras.models.Pedido;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Cuenta;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
@@ -160,6 +162,12 @@ public class FinanzasServicio {
     /** Crea o actualiza un movimiento (importe redondeado a centavos). Devuelve su id. */
     public long guardarMovimiento(@NonNull Movimiento m) {
         m.monto = Dinero.redondear(Math.abs(m.monto));
+        if (m.esTransferencia()) {
+            // Una transferencia solo mueve dinero entre cuentas: no tiene categoría
+            m.categoriaId = null;
+        } else {
+            m.cuentaDestinoId = null;
+        }
         if (m.id > 0) {
             db.movimientoDao().update(m);
             return m.id;
@@ -193,8 +201,139 @@ public class FinanzasServicio {
         });
     }
 
-    public void eliminarMovimiento(@NonNull Movimiento m) {
+    /**
+     * Elimina un movimiento. Los ingresos generados por un abono no se eliminan desde Finanzas
+     * (se borran al eliminar el abono en el pedido). Devuelve true si se eliminó.
+     */
+    public boolean eliminarMovimiento(@NonNull Movimiento m) {
+        Movimiento actual = db.movimientoDao().getById(m.id);
+        if (actual != null && actual.esDeAbono()) {
+            return false;
+        }
         db.movimientoDao().delete(m);
+        return true;
+    }
+
+    // ===== Abonos de pedidos =====
+
+    /** Categoría de ingreso donde se registran los abonos de los pedidos. */
+    public static final String CATEGORIA_COBROS = "Cobros de pedidos";
+
+    /** Cantidad y total de los abonos que aún no figuran en Finanzas. */
+    public static class AbonosPendientes {
+        public int cantidad;
+        public double total;
+    }
+
+    /**
+     * Registra en Finanzas el ingreso de un abono (si aún no lo tiene), en la categoría
+     * "Cobros de pedidos" y en la cuenta que corresponde a su método de pago.
+     * Devuelve el id del movimiento, o -1 si el abono ya tenía su ingreso.
+     */
+    public long registrarIngresoDeAbono(@NonNull Abono abono, @Nullable Pedido pedido) {
+        return db.runInTransaction(() -> {
+            if (db.movimientoDao().getPorAbono(abono.id) != null) {
+                return -1L;
+            }
+            Movimiento m = new Movimiento();
+            m.tipo = Movimiento.TIPO_INGRESO;
+            m.monto = Dinero.redondear(abono.monto);
+            m.fechaEpoch = abono.fechaEpoch;
+            m.descripcion = descripcionAbono(pedido);
+            m.notas = abono.notas != null && !abono.notas.trim().isEmpty() ? abono.notas.trim() : null;
+            m.categoriaId = categoriaCobros();
+            Cuenta cuenta = cuentaParaMetodo(abono.getMetodo());
+            m.cuentaId = cuenta != null ? cuenta.id : null;
+            m.abonoId = abono.id;
+            m.id = db.movimientoDao().insert(m);
+            return m.id;
+        });
+    }
+
+    /** Abonos registrados antes de enlazar Pedidos con Finanzas. */
+    public AbonosPendientes abonosSinIngreso() {
+        AbonosPendientes p = new AbonosPendientes();
+        for (Abono a : db.abonoDao().getSinMovimiento()) {
+            p.cantidad++;
+            p.total = Dinero.sumar(p.total, a.monto);
+        }
+        return p;
+    }
+
+    /** Registra como ingresos todos los abonos que aún no figuran en Finanzas. Devuelve cuántos. */
+    public int importarAbonosAnteriores() {
+        return db.runInTransaction(() -> {
+            int creados = 0;
+            Map<Long, Pedido> pedidos = new HashMap<>();
+            for (Abono a : db.abonoDao().getSinMovimiento()) {
+                Pedido pedido = pedidos.get(a.pedidoId);
+                if (pedido == null) {
+                    pedido = db.pedidoDao().getPedidoById(a.pedidoId);
+                    if (pedido != null) pedidos.put(a.pedidoId, pedido);
+                }
+                if (registrarIngresoDeAbono(a, pedido) > 0) creados++;
+            }
+            return creados;
+        });
+    }
+
+    /** "Abono de Ana Lopez · Audífonos" (o "Abono de pedido" si no hay datos del pedido). */
+    static String descripcionAbono(@Nullable Pedido pedido) {
+        if (pedido == null) return "Abono de pedido";
+        String cliente = pedido.clienteNombre != null ? pedido.clienteNombre.trim() : "";
+        StringBuilder sb = new StringBuilder(cliente.isEmpty() ? "Abono de pedido" : "Abono de " + cliente);
+        String detalle = pedido.articulo != null && !pedido.articulo.trim().isEmpty() ? pedido.articulo.trim()
+                : pedido.tiendaNombre != null ? pedido.tiendaNombre.trim() : "";
+        if (!detalle.isEmpty()) sb.append(" · ").append(detalle);
+        return sb.toString();
+    }
+
+    /** Id de la categoría "Cobros de pedidos"; la crea (o la reactiva) si hace falta. */
+    long categoriaCobros() {
+        CategoriaFin c = db.categoriaFinDao().buscarPorNombre(CategoriaFin.TIPO_INGRESO, CATEGORIA_COBROS);
+        if (c != null) {
+            if (c.archivada) {
+                c.archivada = false;
+                db.categoriaFinDao().update(c);
+            }
+            return c.id;
+        }
+        c = new CategoriaFin();
+        c.nombre = CATEGORIA_COBROS;
+        c.tipo = CategoriaFin.TIPO_INGRESO;
+        c.colorKey = "verde";
+        c.iconoKey = "pagos";
+        c.orden = db.categoriaFinDao().ordenMaximo(CategoriaFin.TIPO_INGRESO) + 1;
+        return db.categoriaFinDao().insert(c);
+    }
+
+    /**
+     * Cuenta activa donde entra el dinero de un abono según su método de pago: primero la cuenta
+     * con el mismo nombre (p. ej. "Efectivo" o "Transferencia"), después la primera del tipo
+     * equivalente y, si no hay ninguna, la primera cuenta activa.
+     */
+    @Nullable
+    Cuenta cuentaParaMetodo(@Nullable String metodo) {
+        List<Cuenta> activas = db.cuentaDao().getActivas();
+        if (activas.isEmpty()) return null;
+        String nombre = metodo != null ? metodo.trim() : Abono.METODO_EFECTIVO;
+        for (Cuenta c : activas) {
+            if (c.nombre != null && c.nombre.trim().equalsIgnoreCase(nombre)) return c;
+        }
+        String[] tipos;
+        if (Abono.METODO_TRANSFERENCIA.equalsIgnoreCase(nombre)) {
+            tipos = new String[]{Cuenta.TIPO_BANCO};
+        } else if (Abono.METODO_TARJETA.equalsIgnoreCase(nombre)) {
+            tipos = new String[]{Cuenta.TIPO_TARJETA, Cuenta.TIPO_BANCO};
+        } else {
+            tipos = new String[]{Cuenta.TIPO_EFECTIVO};
+        }
+        for (String tipo : tipos) {
+            for (Cuenta c : activas) {
+                if (tipo.equals(c.tipo)) return c;
+            }
+        }
+        return activas.get(0);
     }
 
     // ===== Resumen y paneles =====

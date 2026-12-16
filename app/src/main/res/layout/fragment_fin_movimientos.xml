@@ -73,6 +73,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/fin_gastos" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipTransferencias"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/fin_chip_transferencias" />
     </com.google.android.material.chip.ChipGroup>
 
     <LinearLayout

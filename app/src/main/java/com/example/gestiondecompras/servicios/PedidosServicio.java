@@ -16,6 +16,9 @@ import com.example.gestiondecompras.utils.Dinero;
  * La deuda de cada tarjeta se mantiene automáticamente: una compra suma su monto a la tarjeta
  * con la que se pagó; editarla ajusta la diferencia (o la mueve si cambió de tarjeta) y
  * eliminarla la descuenta.
+ *
+ * Cada abono registra además su ingreso en Finanzas (categoría "Cobros de pedidos", en la cuenta
+ * de su método de pago). Al eliminar el abono, el pedido o el cliente, ese ingreso se borra en cascada.
  */
 public class PedidosServicio {
 
@@ -53,7 +56,8 @@ public class PedidosServicio {
                 abono.monto = Dinero.redondear(abonoInicial);
                 abono.fechaEpoch = System.currentTimeMillis();
                 abono.metodo = metodoAbono != null ? metodoAbono : Abono.METODO_EFECTIVO;
-                db.abonoDao().insert(abono);
+                abono.id = db.abonoDao().insert(abono);
+                new FinanzasServicio(db).registrarIngresoDeAbono(abono, pedido);
             }
             return id;
         });
@@ -78,7 +82,8 @@ public class PedidosServicio {
             abono.fechaEpoch = System.currentTimeMillis();
             abono.metodo = metodo;
             abono.notas = notas;
-            db.abonoDao().insert(abono);
+            abono.id = db.abonoDao().insert(abono);
+            new FinanzasServicio(db).registrarIngresoDeAbono(abono, pedido);
 
             pedido.totalAbonado = db.abonoDao().getTotalAbonado(pedido.getId());
             if (pedido.estaPagadoCompleto()) {

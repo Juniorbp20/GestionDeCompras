@@ -37,4 +37,8 @@ public interface CategoriaFinDao {
 
     @Query("SELECT COALESCE(MAX(orden), 0) FROM fin_categorias WHERE tipo = :tipo")
     int ordenMaximo(String tipo);
+
+    /** Busca una categoría del tipo dado por nombre, sin distinguir mayúsculas ni espacios. */
+    @Query("SELECT * FROM fin_categorias WHERE tipo = :tipo AND TRIM(LOWER(nombre)) = TRIM(LOWER(:nombre)) LIMIT 1")
+    CategoriaFin buscarPorNombre(String tipo, String nombre);
 }
