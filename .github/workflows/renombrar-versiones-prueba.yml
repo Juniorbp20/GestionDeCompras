@@ -1,0 +1,60 @@
+name: Renombrar versiones de prueba
+
+# Ejecución manual y única: pasa las versiones de prueba (v1.0.0–v1.0.21, v2.0.2 y v2.1.1)
+# a v0.x y las marca como pre-release, para que la producción empiece en v1.0.0.
+# Se conservan los commits, los APK y las notas de cada versión. Si se ejecuta otra vez,
+# las versiones ya renombradas se omiten.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe RENOMBRAR para confirmar'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  renombrar:
+    runs-on: ubuntu-latest
+    if: inputs.confirmar == 'RENOMBRAR'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Renombrar etiquetas y versiones
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          renombrar() {
+            local viejo="$1" nuevo="$2"
+            local sha
+            if ! sha="$(gh api "repos/$REPO/git/ref/tags/$viejo" --jq .object.sha 2>/dev/null)"; then
+              echo "· $viejo no existe (ya renombrada): se omite"
+              return 0
+            fi
+            if ! gh api "repos/$REPO/git/ref/tags/$nuevo" >/dev/null 2>&1; then
+              gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$nuevo" -f sha="$sha" >/dev/null
+            fi
+            local rid
+            rid="$(gh api "repos/$REPO/releases/tags/$viejo" --jq .id 2>/dev/null || true)"
+            if [[ -n "$rid" ]]; then
+              gh api -X PATCH "repos/$REPO/releases/$rid" \
+                -f tag_name="$nuevo" \
+                -f name="Versión de prueba $nuevo (antes $viejo)" \
+                -F prerelease=true -f make_latest=false >/dev/null
+            fi
+            gh api -X DELETE "repos/$REPO/git/refs/tags/$viejo"
+            echo "✓ $viejo → $nuevo${rid:+ (release $rid)}"
+          }
+
+          for n in $(seq 0 21); do
+            renombrar "v1.0.$n" "v0.1.$n"
+          done
+          renombrar "v2.0.2" "v0.2.2"
+          renombrar "v2.1.1" "v0.2.3"
+
+          echo
+          echo "Listo. La próxima publicación será la versión de producción v1.0.0."

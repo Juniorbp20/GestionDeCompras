@@ -73,6 +73,12 @@ jobs:
               SHOULD_RELEASE=false
             elif [[ -n "${INPUT_VERSION}" ]]; then
               VERSION="${INPUT_VERSION#[vV]}"
+            elif git rev-parse -q --verify "refs/tags/v1.0.21" >/dev/null; then
+              # Las versiones de prueba aún no se han renombrado a v0.x: publicar ahora
+              # daría un número equivocado. Ejecutar antes "Renombrar versiones de prueba".
+              echo "::warning::Faltan por renombrar las versiones de prueba; no se publica release."
+              VERSION="0.0.0"
+              SHOULD_RELEASE=false
             else
               # Siguiente patch de la versión de producción más alta (v1.0.0 en adelante).
               # Las versiones de prueba se renombraron a v0.x y no cuentan.
