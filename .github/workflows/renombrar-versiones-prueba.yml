@@ -13,14 +13,17 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   renombrar:
     runs-on: ubuntu-latest
     if: inputs.confirmar == 'RENOMBRAR'
     env:
-      GH_TOKEN: ${{ github.token }}
+      # El token automático de Actions no puede crear etiquetas en commits antiguos cuyos
+      # archivos de .github/workflows difieren de los actuales (HTTP 403). Por eso se usa un
+      # token personal guardado como secreto RENOMBRAR_TOKEN (permisos Contents y Workflows).
+      GH_TOKEN: ${{ secrets.RENOMBRAR_TOKEN }}
       REPO: ${{ github.repository }}
     steps:
       - name: Renombrar etiquetas y versiones
@@ -28,9 +31,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Las etiquetas nuevas se crean a través de la API de releases (igual que en la
-          # publicación normal): el token del workflow no puede crear refs directamente en
-          # commits que contienen archivos de .github/workflows.
+          if [[ -z "${GH_TOKEN}" ]]; then
+            echo "::error::Falta el secreto RENOMBRAR_TOKEN (token personal con permisos Contents y Workflows de lectura y escritura)."
+            exit 1
+          fi
+
+          # La etiqueta nueva se crea a través de su release (o de una pre-release nueva si la
+          # etiqueta no tenía release), y solo después se borra la antigua.
           PENDIENTES=()
           renombrar() {
             local viejo="$1" nuevo="$2"
