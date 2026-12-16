@@ -81,6 +81,10 @@ public class FinanzasActivity extends AppCompatActivity {
                 startActivity(new Intent(this, CuentasActivity.class));
             } else if (id == R.id.accion_presupuestos) {
                 startActivity(new Intent(this, PresupuestosActivity.class));
+            } else if (id == R.id.accion_metas) {
+                startActivity(new Intent(this, MetasActivity.class));
+            } else if (id == R.id.accion_deudas) {
+                startActivity(new Intent(this, DeudasActivity.class));
             } else if (id == R.id.accion_recurrentes) {
                 startActivity(new Intent(this, RecurrentesActivity.class));
             } else if (id == R.id.accion_exportar_csv) {

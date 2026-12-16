@@ -21,11 +21,15 @@ import com.example.gestiondecompras.models.Tarjeta;
 import com.example.gestiondecompras.models.Tienda;
 import com.example.gestiondecompras.models.finanzas.CategoriaFin;
 import com.example.gestiondecompras.models.finanzas.Cuenta;
+import com.example.gestiondecompras.models.finanzas.Deuda;
+import com.example.gestiondecompras.models.finanzas.Meta;
 import com.example.gestiondecompras.models.finanzas.Movimiento;
 import com.example.gestiondecompras.models.finanzas.Presupuesto;
 import com.example.gestiondecompras.models.finanzas.Recurrente;
 import com.example.gestiondecompras.daos.finanzas.CategoriaFinDao;
 import com.example.gestiondecompras.daos.finanzas.CuentaDao;
+import com.example.gestiondecompras.daos.finanzas.DeudaDao;
+import com.example.gestiondecompras.daos.finanzas.MetaDao;
 import com.example.gestiondecompras.daos.finanzas.MovimientoDao;
 import com.example.gestiondecompras.daos.finanzas.PresupuestoDao;
 import com.example.gestiondecompras.daos.finanzas.RecurrenteDao;
@@ -42,7 +46,9 @@ import com.example.gestiondecompras.daos.finanzas.RecurrenteDao;
                 Cuenta.class,
                 Movimiento.class,
                 Presupuesto.class,
-                Recurrente.class
+                Recurrente.class,
+                Meta.class,
+                Deuda.class
         },
         version = 10,
         exportSchema = true
@@ -198,6 +204,7 @@ public abstract class AppDatabase extends RoomDatabase {
      * Finanzas: transferencias entre cuentas (cuenta_destino_id), ingresos generados por los
      * abonos de los pedidos (abono_id, se borran en cascada con el abono) y foto del comprobante. SQLite no permite
      * añadir claves foráneas con ALTER TABLE, así que la tabla se reconstruye conservando los datos.
+     * También crea las metas de ahorro (fin_metas) y las deudas personales (fin_deudas).
      */
     static final Migration MIGRATION_9_10 = new Migration(9, 10) {
         @Override
@@ -221,6 +228,11 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_fecha_epoch` ON `fin_movimientos` (`fecha_epoch`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_fin_movimientos_cuenta_destino_id` ON `fin_movimientos` (`cuenta_destino_id`)");
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_fin_movimientos_abono_id` ON `fin_movimientos` (`abono_id`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fin_metas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`nombre` TEXT, `objetivo` REAL NOT NULL, `ahorrado` REAL NOT NULL, `fecha_epoch` INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `fin_deudas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`tipo` TEXT, `persona` TEXT, `concepto` TEXT, `monto` REAL NOT NULL, `pagado` REAL NOT NULL, "
+                    + "`fecha_epoch` INTEGER NOT NULL)");
         }
     };
 
@@ -257,4 +269,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract MovimientoDao movimientoDao();
     public abstract PresupuestoDao presupuestoDao();
     public abstract RecurrenteDao recurrenteDao();
+    public abstract MetaDao metaDao();
+    public abstract DeudaDao deudaDao();
 }

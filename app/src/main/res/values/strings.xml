@@ -796,4 +796,52 @@
     <string name="resumen_imagen_pie">Gestión de Compras</string>
     <string name="resumen_imagen_generando">Preparando el resumen…</string>
     <string name="resumen_imagen_error">No se pudo crear la imagen del resumen</string>
+
+    <!-- Metas de ahorro -->
+    <string name="fin_metas">Metas de ahorro</string>
+    <string name="fin_nueva_meta">Nueva meta</string>
+    <string name="fin_editar_meta">Editar meta</string>
+    <string name="fin_metas_vacio">Aún no tienes metas. Crea una para ir apartando dinero para algo que quieras.</string>
+    <string name="fin_metas_resumen">Llevas ahorrado %1$s de %2$s entre todas tus metas.</string>
+    <string name="fin_meta_nombre">¿Para qué ahorras?</string>
+    <string name="fin_meta_objetivo">Monto objetivo</string>
+    <string name="fin_meta_ahorrado">Ahorrado hasta ahora</string>
+    <string name="fin_meta_detalle">%1$s de %2$s · %3$s</string>
+    <string name="fin_meta_faltan">Faltan %1$s</string>
+    <string name="fin_meta_cumplida">¡Cumplida!</string>
+    <string name="fin_meta_ya_cumplida">Ya alcanzaste esta meta; puedes seguir aportando.</string>
+    <string name="fin_meta_aportar">Aportar</string>
+    <string name="fin_meta_aportar_a">Aportar a «%1$s»</string>
+    <string name="fin_meta_retirar">Retirar</string>
+    <string name="fin_meta_retirar_de">Retirar de «%1$s»</string>
+    <string name="fin_meta_ahorrado_actual">Ahorrado: %1$s</string>
+    <string name="fin_meta_felicidades">¡Felicidades!</string>
+    <string name="fin_meta_felicidades_mensaje">Alcanzaste tu meta «%1$s».</string>
+    <string name="fin_meta_eliminar">Eliminar meta</string>
+    <string name="fin_meta_eliminar_mensaje">¿Eliminar la meta «%1$s»? Esta acción no se puede deshacer.</string>
+    <string name="fin_monto_maximo">El monto no puede ser mayor que %1$s</string>
+
+    <!-- Deudas y préstamos personales -->
+    <string name="fin_deudas">Deudas y préstamos</string>
+    <string name="fin_nueva_deuda">Nueva deuda</string>
+    <string name="fin_editar_deuda">Editar deuda</string>
+    <string name="fin_deuda_debo">Debo</string>
+    <string name="fin_deuda_me_deben">Me deben</string>
+    <string name="fin_deuda_persona">Persona</string>
+    <string name="fin_deuda_persona_requerida">Escribe a quién corresponde</string>
+    <string name="fin_deuda_concepto">Concepto (opcional)</string>
+    <string name="fin_deuda_monto">Monto total</string>
+    <string name="fin_deuda_pagado">Pagado hasta ahora</string>
+    <string name="fin_deuda_pagado_de">Pagado %1$s de %2$s</string>
+    <string name="fin_deuda_pendiente">Pendiente: %1$s</string>
+    <string name="fin_deuda_saldada">Saldada</string>
+    <string name="fin_deuda_registrar_pago">Registrar pago</string>
+    <string name="fin_deuda_pago_a">Pago a %1$s</string>
+    <string name="fin_deuda_cobro_de">Cobro de %1$s</string>
+    <string name="fin_deuda_eliminar">Eliminar deuda</string>
+    <string name="fin_deuda_eliminar_mensaje">¿Eliminar la deuda con %1$s? Esta acción no se puede deshacer.</string>
+    <string name="fin_deudas_total_debo">En total debes %1$s.</string>
+    <string name="fin_deudas_total_me_deben">En total te deben %1$s.</string>
+    <string name="fin_deudas_vacio_debo">No tienes deudas registradas.</string>
+    <string name="fin_deudas_vacio_me_deben">Nadie te debe dinero por ahora.</string>
 </resources>

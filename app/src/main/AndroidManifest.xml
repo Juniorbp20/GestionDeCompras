@@ -81,6 +81,12 @@
         <activity android:name="com.example.gestiondecompras.activities.CuentasActivity"
             android:label="@string/fin_cuentas"
             android:parentActivityName=".activities.FinanzasActivity" />
+        <activity android:name="com.example.gestiondecompras.activities.MetasActivity"
+            android:label="@string/fin_metas"
+            android:parentActivityName=".activities.FinanzasActivity" />
+        <activity android:name="com.example.gestiondecompras.activities.DeudasActivity"
+            android:label="@string/fin_deudas"
+            android:parentActivityName=".activities.FinanzasActivity" />
         <activity android:name="com.example.gestiondecompras.activities.PresupuestosActivity"
             android:label="@string/fin_presupuestos"
             android:parentActivityName=".activities.FinanzasActivity" />

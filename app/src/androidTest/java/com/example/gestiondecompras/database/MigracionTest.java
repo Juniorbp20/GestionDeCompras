@@ -138,6 +138,16 @@ public class MigracionTest {
             assertTrue(c.moveToFirst());
             assertEquals(0, c.getInt(0));
         }
+
+        // Las tablas nuevas de metas de ahorro y deudas quedan listas para usarse
+        db.execSQL("INSERT INTO fin_metas (nombre, objetivo, ahorrado, fecha_epoch) VALUES ('Viaje', 1000, 50, 1)");
+        db.execSQL("INSERT INTO fin_deudas (tipo, persona, concepto, monto, pagado, fecha_epoch) "
+                + "VALUES ('debo', 'Juan', NULL, 300, 0, 1)");
+        try (Cursor c = db.query("SELECT (SELECT COUNT(*) FROM fin_metas), (SELECT COUNT(*) FROM fin_deudas)")) {
+            assertTrue(c.moveToFirst());
+            assertEquals(1, c.getInt(0));
+            assertEquals(1, c.getInt(1));
+        }
         db.close();
     }
 }

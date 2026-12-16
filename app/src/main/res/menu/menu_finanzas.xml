@@ -23,6 +23,16 @@
         android:title="@string/fin_presupuestos"
         app:showAsAction="never" />
     <item
+        android:id="@+id/accion_metas"
+        android:icon="@drawable/ic_savings"
+        android:title="@string/fin_metas"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/accion_deudas"
+        android:icon="@drawable/ic_people"
+        android:title="@string/fin_deudas"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/accion_recurrentes"
         android:icon="@drawable/ic_repeat"
         android:title="@string/fin_recurrentes"
