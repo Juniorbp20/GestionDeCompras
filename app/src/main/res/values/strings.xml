@@ -96,21 +96,16 @@
     <string name="notif_resumen_por_cobrar">Por cobrar: RD$ %1$,.2f</string>
     <string name="notif_resumen_entregas">Entregas: %1$d</string>
     <string name="notif_resumen_atrasados">Pedidos atrasados: %1$d</string>
-    <string name="notif_prueba_title">Notificaciones activas</string>
-    <string name="notif_prueba_text">Todo listo. Recibir\u00E1s recordatorios de cobros, entregas, tarjetas y un resumen diario.</string>
     <string name="notif_ajustes_titulo">Recordatorios</string>
     <string name="notif_ajustes_subtitulo">Cobros, entregas, tarjetas y resumen diario</string>
     <string name="notif_estado_activo">Permiso activo. Toca para abrir los ajustes del sistema.</string>
     <string name="notif_estado_inactivo">Permiso desactivado. Toca para activarlo.</string>
     <string name="notif_frecuencia">Frecuencia de cobros</string>
-    <string name="notif_frecuencia_6h">Cada 6 h</string>
     <string name="notif_frecuencia_12h">Cada 12 h</string>
     <string name="notif_frecuencia_24h">Cada 24 h</string>
     <string name="dias_antes_de_la_entrega">D\u00EDas antes de la entrega</string>
     <string name="dias_antes_del_pago">D\u00EDas antes del pago</string>
-    <string name="probar_notificacion">Probar notificaci\u00F3n</string>
-    <string name="notif_prueba_enviada">Notificaci\u00F3n de prueba enviada</string>
-    <string name="notif_permiso_requerido">Activa el permiso de notificaciones para probar</string>
+    <string name="notif_permiso_requerido">Activa el permiso de notificaciones para recibir los recordatorios</string>
     <string name="notif_dias_invalidos">Los d\u00EDas deben estar entre 0 y 30</string>
     <string name="notif_hora_ajustada">La hora del resumen debe estar entre 08:00 y 21:59. Se ajust\u00F3 a %1$s.</string>
     <string name="notif_horario_silencio">Horario de silencio: 10:00 p. m. a 8:00 a. m.</string>
@@ -118,7 +113,6 @@
     <string name="gastos_dashboard_title">Gastos del mes</string>
     <string name="pedido_resumen_title">Resumen del Pedido</string>
     <string name="pedido_detalle_cliente">Cliente</string>
-    <string name="pedido_detalle_tienda">Tienda</string>
     <string name="pedido_detalle_fecha_compra">Fecha de compra</string>
     <string name="pedido_detalle_fecha_entrega">Fecha de entrega</string>
     <string name="pedido_detalle_costo">Costo total</string>
@@ -283,7 +277,7 @@
 <b>Google Drive:</b> Inicia sesi\u00F3n en Ajustes para subir tu base de datos a la nube y restaurarla en este u otro dispositivo con la misma cuenta de Google. Activa "Copia autom\u00E1tica diaria" para que se haga sola cada d\u00EDa.\n
 <b>Restablecer:</b> El bot\u00F3n rojo "Resetear aplicaci\u00F3n" borra todos los datos de forma definitiva.
 </string>
-    <string name="creado_por">By Gustavo J. Bonifacio</string>
+    <string name="creado_por">Creado por Gustavo Junior Bonifacio</string>
     <string name="actualizacion_disponible">Actualización disponible</string>
     <string name="actualizacion_mensaje">Hay una nueva versión (v%1$s) de Gestión de Compras.\n\n¿Deseas descargarla e instalarla ahora?</string>
     <string name="actualizar">Actualizar</string>
@@ -375,7 +369,6 @@
 
     <!-- ===== Detalle y resumen de pedido ===== -->
     <string name="sin_dato">N/D</string>
-    <string name="resumen_titulo">*Resumen del pedido*</string>
     <string name="resumen_total">Total</string>
     <string name="resumen_estado">Estado</string>
 
@@ -649,7 +642,6 @@
     <string name="seccion_envio">Envío</string>
     <string name="pedido_rastreo_hint">Nº de seguimiento (opcional)</string>
     <string name="detalle_seguimiento">Seguimiento</string>
-    <string name="detalle_articulo">Artículo</string>
     <string name="abono_monto_corto">Monto del abono</string>
     <string name="abono_todo_el_saldo">Todo el saldo</string>
     <string name="pago_tarjeta_monto">Monto a pagar</string>
@@ -743,4 +735,16 @@
         <item quantity="one">%1$d pedido por cobrar</item>
         <item quantity="other">%1$d pedidos por cobrar</item>
     </plurals>
+
+    <!-- ===== Resumen del pedido como imagen ===== -->
+    <string name="resumen_imagen_titulo">Resumen del pedido</string>
+    <string name="resumen_imagen_fecha">Emitido el %1$s</string>
+    <string name="resumen_imagen_abonos">Abonos realizados</string>
+    <string name="resumen_imagen_mas_abonos">y %1$d abonos anteriores</string>
+    <string name="resumen_imagen_saldo">Saldo pendiente</string>
+    <string name="resumen_imagen_saldado">Pedido saldado</string>
+    <string name="resumen_imagen_gracias">¡Gracias por su compra!</string>
+    <string name="resumen_imagen_pie">Gestión de Compras</string>
+    <string name="resumen_imagen_generando">Preparando el resumen…</string>
+    <string name="resumen_imagen_error">No se pudo crear la imagen del resumen</string>
 </resources>

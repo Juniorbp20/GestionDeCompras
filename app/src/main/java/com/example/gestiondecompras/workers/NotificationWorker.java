@@ -49,7 +49,6 @@ public class NotificationWorker extends Worker {
 
     private static final int ID_COBROS = 1001;
     private static final int ID_RESUMEN = 1002;
-    private static final int ID_PRUEBA = 1003;
     // Rangos separados por un millón para que los IDs de entregas, cortes y pagos nunca coincidan.
     private static final int RANGO_IDS = 1_000_000;
     private static final int BASE_ENTREGA = RANGO_IDS;
@@ -429,28 +428,6 @@ public class NotificationWorker extends Worker {
             }
         }
         return NotificationManagerCompat.from(context).areNotificationsEnabled();
-    }
-
-    public static boolean enviarNotificacionPrueba(Context context) {
-        crearCanales(context);
-        if (!puedeNotificar(context)) {
-            return false;
-        }
-
-        String texto = context.getString(R.string.notif_prueba_text);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CANAL_COBROS)
-                .setSmallIcon(R.drawable.ic_notifications)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentTitle(context.getString(R.string.notif_prueba_title))
-                .setContentText(texto)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
-                .setContentIntent(PendingIntent.getActivity(context, 103,
-                        new Intent(context, MainActivity.class),
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
-                .setAutoCancel(true);
-
-        NotificationManagerCompat.from(context).notify(ID_PRUEBA, builder.build());
-        return true;
     }
 
     public static void crearCanales(Context context) {

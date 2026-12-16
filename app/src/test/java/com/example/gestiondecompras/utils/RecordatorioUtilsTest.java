@@ -28,11 +28,12 @@ public class RecordatorioUtilsTest {
 
     @Test
     public void normalizarFrecuencia_soloAceptaValoresSoportados() {
-        assertEquals(6, RecordatorioUtils.normalizarFrecuencia(6));
+        // La opción de cada 6 h se retiró: los valores antiguos pasan a 12 h
+        assertEquals(12, RecordatorioUtils.normalizarFrecuencia(6));
         assertEquals(12, RecordatorioUtils.normalizarFrecuencia(12));
         assertEquals(24, RecordatorioUtils.normalizarFrecuencia(24));
-        assertEquals(6, RecordatorioUtils.normalizarFrecuencia(5));
-        assertEquals(6, RecordatorioUtils.normalizarFrecuencia(0));
+        assertEquals(12, RecordatorioUtils.normalizarFrecuencia(5));
+        assertEquals(12, RecordatorioUtils.normalizarFrecuencia(0));
     }
 
     @Test

@@ -15,7 +15,8 @@ public final class RecordatorioUtils {
 
     public static final int HORA_INICIO_PERMITIDA = 8;
     public static final int HORA_FIN_PERMITIDA = 22;
-    public static final int FRECUENCIA_PREDETERMINADA = 6;
+    /** Cada 12 h (la opción de cada 6 h se retiró por ser demasiado insistente). */
+    public static final int FRECUENCIA_PREDETERMINADA = 12;
 
     private RecordatorioUtils() {
     }

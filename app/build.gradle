@@ -6,10 +6,10 @@ plugins {
 // En builds locales se usa la siguiente versión de desarrollo.
 def appVersionName = (project.findProperty("versionName")
         ?: System.getenv("APP_VERSION_NAME")
-        ?: "1.0.5").toString()
+        ?: "1.0.0").toString()
 def appVersionCode = (project.findProperty("versionCode")
         ?: System.getenv("APP_VERSION_CODE")
-        ?: "10005").toString().toInteger()
+        ?: "1000000").toString().toInteger()
 
 android {
     namespace 'com.example.gestiondecompras'
