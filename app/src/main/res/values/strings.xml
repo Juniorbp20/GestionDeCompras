@@ -819,6 +819,9 @@
     <string name="fin_meta_felicidades_mensaje">Alcanzaste tu meta «%1$s».</string>
     <string name="fin_meta_eliminar">Eliminar meta</string>
     <string name="fin_meta_eliminar_mensaje">¿Eliminar la meta «%1$s»? Esta acción no se puede deshacer.</string>
+    <string name="fin_rep_metas_deudas">Metas de ahorro y deudas (estado actual)</string>
+    <string name="fin_rep_total_debo">Total que debo</string>
+    <string name="fin_rep_total_me_deben">Total que me deben</string>
     <string name="fin_monto_maximo">El monto no puede ser mayor que %1$s</string>
 
     <!-- Deudas y préstamos personales -->

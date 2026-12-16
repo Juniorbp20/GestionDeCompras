@@ -50,6 +50,26 @@ public class FinanzasServicioTest {
     }
 
     @Test
+    public void reporte_incluyeMetasYDeudasPendientes() {
+        com.example.gestiondecompras.models.finanzas.Meta meta = new com.example.gestiondecompras.models.finanzas.Meta();
+        meta.nombre = "Viaje";
+        meta.objetivo = 1000;
+        meta.ahorrado = 250;
+        db.metaDao().insert(meta);
+        com.example.gestiondecompras.models.finanzas.Deuda deuda = new com.example.gestiondecompras.models.finanzas.Deuda();
+        deuda.tipo = com.example.gestiondecompras.models.finanzas.Deuda.TIPO_ME_DEBEN;
+        deuda.persona = "Pedro";
+        deuda.monto = 300;
+        deuda.pagado = 100;
+        db.deudaDao().insert(deuda);
+
+        FinanzasServicio.Reporte r = servicio.reporte(0, System.currentTimeMillis());
+        assertEquals(1, r.metas.size());
+        assertEquals(0, r.totalDebo, 0.001);
+        assertEquals(200, r.totalMeDeben, 0.001);
+    }
+
+    @Test
     public void crearCuentasBase_creaSoloLasQueFaltan() {
         // setUp ya creó "Efectivo": solo faltan Transferencia y Depósito
         assertEquals(2, servicio.crearCuentasBase());

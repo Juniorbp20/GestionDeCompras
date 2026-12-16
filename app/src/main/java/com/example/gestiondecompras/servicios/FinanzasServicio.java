@@ -120,6 +120,10 @@ public class FinanzasServicio {
         public List<PuntoMes> porMes = new ArrayList<>();
         public List<Movimiento> mayoresGastos = new ArrayList<>();
         public ResumenNegocio negocio = new ResumenNegocio();
+        /** Estado actual (no depende del rango) de las metas de ahorro y de las deudas. */
+        public List<com.example.gestiondecompras.models.finanzas.Meta> metas = new ArrayList<>();
+        public double totalDebo;
+        public double totalMeDeben;
     }
 
     private final AppDatabase db;
@@ -512,6 +516,9 @@ public class FinanzasServicio {
         }
         r.mayoresGastos = db.movimientoDao().mayores(Movimiento.TIPO_GASTO, desde, hasta, 10);
         r.negocio = negocio(desde, hasta);
+        r.metas = db.metaDao().getTodas();
+        r.totalDebo = Dinero.redondear(db.deudaDao().totalPendiente(com.example.gestiondecompras.models.finanzas.Deuda.TIPO_DEBO));
+        r.totalMeDeben = Dinero.redondear(db.deudaDao().totalPendiente(com.example.gestiondecompras.models.finanzas.Deuda.TIPO_ME_DEBEN));
         return r;
     }
 
