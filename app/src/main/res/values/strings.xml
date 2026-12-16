@@ -44,6 +44,16 @@
     <string name="abono_excede_saldo">El abono supera el saldo pendiente</string>
     <string name="abono_total_menor_abonado">El total no puede ser menor a lo ya abonado</string>
     <string name="abono_saldo_actual_format">Saldo pendiente: %1$s</string>
+    <string name="pago_cliente_registrar">Registrar pago</string>
+    <string name="pago_cliente_aplicar">Aplicar pago</string>
+    <plurals name="pago_cliente_debe">
+        <item quantity="one">Debe %1$s en %2$d pedido. El pago se aplica primero al más antiguo.</item>
+        <item quantity="other">Debe %1$s en %2$d pedidos. El pago se aplica primero al más antiguo.</item>
+    </plurals>
+    <plurals name="pago_cliente_aplicado">
+        <item quantity="one">Pago de %1$s aplicado a %2$d pedido</item>
+        <item quantity="other">Pago de %1$s aplicado a %2$d pedidos</item>
+    </plurals>
     <string name="abono_info_format">Abonado: %1$s · Saldo: %2$s</string>
     <string name="abono_guardado">Abono registrado</string>
     <string name="abono_eliminado">Abono eliminado</string>

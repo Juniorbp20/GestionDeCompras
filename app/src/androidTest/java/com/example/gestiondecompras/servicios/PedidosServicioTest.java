@@ -235,4 +235,24 @@ public class PedidosServicioTest {
         assertEquals(2, ingresosDeAbonos().size());
         assertEquals(1000L, ingresosDeAbonos().get(0).fechaEpoch);
     }
+
+    @Test
+    public void pagoCliente_seRepartePorAntiguedadSinExcederElSaldo() {
+        Pedido viejo = pedido(tarjetaA, 100.0, 20.0);   // total 120
+        viejo.fechaRegistroEpoch = 1000L;
+        Pedido nuevo = pedido(tarjetaA, 200.0, 50.0);   // total 250
+        nuevo.fechaRegistroEpoch = 2000L;
+        long idViejo = servicio.guardarPedido(viejo, 20.0, Abono.METODO_EFECTIVO); // saldo 100
+        long idNuevo = servicio.guardarPedido(nuevo, 0, null);                     // saldo 250
+
+        assertEquals(2, servicio.registrarPagoCliente(clienteId, 150.0, Abono.METODO_EFECTIVO, null));
+        assertEquals(120.0, db.abonoDao().getTotalAbonado(idViejo), 0.0);
+        assertEquals(Pedido.ESTADO_PAGADO, db.pedidoDao().getPedidoById(idViejo).getEstado());
+        assertEquals(50.0, db.abonoDao().getTotalAbonado(idNuevo), 0.0);
+
+        // Un monto mayor a lo que debe solo salda lo pendiente
+        assertEquals(1, servicio.registrarPagoCliente(clienteId, 999.0, Abono.METODO_EFECTIVO, null));
+        assertEquals(250.0, db.abonoDao().getTotalAbonado(idNuevo), 0.0);
+        assertEquals(0, servicio.registrarPagoCliente(clienteId, 10.0, Abono.METODO_EFECTIVO, null));
+    }
 }

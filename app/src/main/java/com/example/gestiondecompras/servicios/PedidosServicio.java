@@ -93,6 +93,31 @@ public class PedidosServicio {
         });
     }
 
+    /**
+     * Pago de un cliente que cubre varios pedidos: reparte el monto entre sus pedidos con saldo,
+     * empezando por el más antiguo, registrando un abono en cada uno (cada abono con su ingreso en
+     * Finanzas). Si el monto supera lo que debe, solo se aplica hasta saldar todo.
+     *
+     * @return cuántos pedidos recibieron un abono
+     */
+    public int registrarPagoCliente(long clienteId, double monto, String metodo, String notas) {
+        return db.runInTransaction(() -> {
+            double restante = Dinero.redondear(monto);
+            int pedidos = 0;
+            for (Pedido p : db.pedidoDao().getPedidosPendientesDeCliente(clienteId)) {
+                if (!Dinero.esPositivo(restante)) break;
+                p.totalAbonado = db.abonoDao().getTotalAbonado(p.getId());
+                double saldo = p.getSaldo();
+                if (!Dinero.esPositivo(saldo)) continue;
+                double aplicado = Dinero.mayorQue(restante, saldo) ? saldo : restante;
+                registrarAbono(p, aplicado, metodo, notas);
+                restante = Dinero.restar(restante, aplicado);
+                pedidos++;
+            }
+            return pedidos;
+        });
+    }
+
     /** Elimina un abono; si el pedido estaba pagado y deja de estarlo, vuelve a pendiente. */
     public void eliminarAbono(@NonNull Pedido pedido, @NonNull Abono abono) {
         db.runInTransaction(() -> {

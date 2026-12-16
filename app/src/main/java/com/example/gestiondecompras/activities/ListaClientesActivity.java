@@ -182,6 +182,7 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
                 .subtitulo(tieneTelefono ? cliente.telefono : cliente.email)
                 .accion(R.drawable.ic_list, R.string.clientes_ver_pedidos, () -> onClienteClick(cliente))
                 .accion(R.drawable.ic_receipt, R.string.estado_cuenta_titulo, () -> mostrarEstadoCuenta(cliente))
+                .accion(R.drawable.ic_payments, R.string.pago_cliente_registrar, () -> registrarPago(cliente))
                 .accion(R.drawable.ic_edit, R.string.accion_editar, () -> {
                     Intent intent = new Intent(this, NuevoClienteActivity.class);
                     intent.putExtra(NuevoClienteActivity.EXTRA_CLIENTE_ID, cliente.id);
@@ -228,6 +229,86 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
                         .mostrar();
             });
         });
+    }
+
+    /**
+     * Pago que cubre varios pedidos: muestra lo que debe el cliente en total y reparte el monto
+     * entre sus pedidos con saldo, empezando por el más antiguo.
+     */
+    private void registrarPago(Cliente cliente) {
+        AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+        ejecutor.execute(() -> {
+            EstadoCuenta.Datos datos = EstadoCuenta.cargar(db, cliente);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (datos.estaAlDia()) {
+                    Toast.makeText(this, getString(R.string.estado_cuenta_al_dia, datos.nombreCliente),
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                mostrarDialogoPago(cliente, datos);
+            });
+        });
+    }
+
+    private void mostrarDialogoPago(Cliente cliente, EstadoCuenta.Datos datos) {
+        View view = getLayoutInflater().inflate(R.layout.dialog_registrar_abono, null);
+        ((android.widget.TextView) view.findViewById(R.id.tv_titulo_abono)).setText(R.string.pago_cliente_registrar);
+        ((android.widget.TextView) view.findViewById(R.id.tv_saldo_abono)).setText(
+                getResources().getQuantityString(R.plurals.pago_cliente_debe, datos.pedidos.size(),
+                        DetallePedido.moneda(datos.saldoPendiente), datos.pedidos.size()));
+        android.widget.EditText etMonto = view.findViewById(R.id.et_monto_abono);
+        android.widget.EditText etNotas = view.findViewById(R.id.et_notas_abono);
+        android.widget.AutoCompleteTextView spinnerMetodo = view.findViewById(R.id.spinner_metodo_abono);
+        com.google.android.material.textfield.TextInputLayout tilMonto = view.findViewById(R.id.til_monto_abono);
+        view.findViewById(R.id.btn_abono_todo).setOnClickListener(v -> {
+            etMonto.setText(String.format(Locale.US, "%.2f", datos.saldoPendiente));
+            etMonto.setSelection(etMonto.length());
+        });
+        spinnerMetodo.setAdapter(new ArrayAdapter<>(this, R.layout.item_dropdown,
+                com.example.gestiondecompras.models.Abono.METODOS));
+        spinnerMetodo.setText(com.example.gestiondecompras.models.Abono.METODO_EFECTIVO, false);
+
+        AlertDialog dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setView(view)
+                .setPositiveButton(R.string.pago_cliente_aplicar, null)
+                .setNegativeButton(R.string.accion_cancelar, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            double monto;
+            try {
+                monto = com.example.gestiondecompras.utils.Dinero.redondear(
+                        Double.parseDouble(String.valueOf(etMonto.getText()).trim()));
+            } catch (NumberFormatException ex) {
+                monto = 0;
+            }
+            if (!com.example.gestiondecompras.utils.Dinero.esPositivo(monto)) {
+                tilMonto.setError(getString(R.string.abono_monto_invalido));
+                return;
+            }
+            if (com.example.gestiondecompras.utils.Dinero.mayorQue(monto, datos.saldoPendiente)) {
+                tilMonto.setError(getString(R.string.abono_excede_saldo));
+                return;
+            }
+            String metodo = String.valueOf(spinnerMetodo.getText());
+            String notas = String.valueOf(etNotas.getText()).trim();
+            final double aplicar = monto;
+            dialog.dismiss();
+            AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            ejecutor.execute(() -> {
+                com.example.gestiondecompras.servicios.FinanzasServicio.asegurarCuentasBase(getApplicationContext(), db);
+                int pedidos = new com.example.gestiondecompras.servicios.PedidosServicio(db)
+                        .registrarPagoCliente(cliente.id, aplicar, metodo, notas.isEmpty() ? null : notas);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, getResources().getQuantityString(R.plurals.pago_cliente_aplicado,
+                            pedidos, DetallePedido.moneda(aplicar), pedidos), Toast.LENGTH_LONG).show();
+                    viewModel.loadClientes();
+                    com.example.gestiondecompras.widgets.ResumenWidget.actualizar(this);
+                });
+            });
+        }));
+        dialog.show();
     }
 
     private void llamar(String telefono) {
