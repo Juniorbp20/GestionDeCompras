@@ -177,6 +177,34 @@
                 android:textColor="@color/gray_dark" />
         </LinearLayout>
 
+        <!-- Compra en dólares: solo si el pedido se compró en US$ -->
+        <LinearLayout
+            android:id="@+id/layout_detalle_usd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/detalle_compra_usd"
+                android:textAppearance="@style/TextAppearance.App.BodyMedium"
+                android:textColor="@color/gray" />
+
+            <TextView
+                android:id="@+id/tv_detalle_usd"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:textAppearance="@style/TextAppearance.App.BodyMedium"
+                android:textColor="@color/gray_dark"
+                tools:text="US$ 25.00 × 58.50" />
+        </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -303,6 +331,47 @@
                 android:textColor="@color/gray_dark"
                 android:textIsSelectable="true"
                 tools:text="Talla M, color azul. Entregar en la tarde." />
+        </LinearLayout>
+
+        <!-- Foto del recibo: solo si el pedido la tiene -->
+        <LinearLayout
+            android:id="@+id/layout_detalle_recibo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:background="@color/card_stroke" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/seccion_recibo"
+                android:textAppearance="@style/TextAppearance.App.Overline" />
+
+            <ImageView
+                android:id="@+id/iv_detalle_recibo"
+                android:layout_width="match_parent"
+                android:layout_height="160dp"
+                android:layout_marginTop="6dp"
+                android:background="@color/card_stroke"
+                android:contentDescription="@string/recibo_ver"
+                android:foreground="?attr/selectableItemBackground"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/recibo_toca_ampliar"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                android:textColor="@color/gray" />
         </LinearLayout>
 
         <View

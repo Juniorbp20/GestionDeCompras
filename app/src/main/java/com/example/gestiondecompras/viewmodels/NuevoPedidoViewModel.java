@@ -105,7 +105,10 @@ public class NuevoPedidoViewModel extends AndroidViewModel {
 
     public void savePedido(Pedido pedido, Tarjeta tarjeta, double abonoInicial, String metodoAbono) {
         // La deuda de la tarjeta se recalcula dentro del servicio a partir de la base de datos
-        executorService.execute(() -> new PedidosServicio(db).guardarPedido(pedido, abonoInicial, metodoAbono));
+        executorService.execute(() -> {
+            new PedidosServicio(db).guardarPedido(pedido, abonoInicial, metodoAbono);
+            com.example.gestiondecompras.widgets.ResumenWidget.actualizar(getApplication());
+        });
     }
 
     public LiveData<Pedido> getPedido(long id) {

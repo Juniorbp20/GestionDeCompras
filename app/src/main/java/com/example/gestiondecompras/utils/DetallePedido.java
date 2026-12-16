@@ -61,6 +61,14 @@ public final class DetallePedido {
         ((TextView) vista.findViewById(R.id.tv_detalle_fecha_entrega)).setText(
                 pedido.getFechaEntrega() != null ? sdf.format(pedido.getFechaEntrega()) : sinFecha);
         ((TextView) vista.findViewById(R.id.tv_detalle_costo)).setText(moneda(pedido.getMontoCompra()));
+        View bloqueUsd = vista.findViewById(R.id.layout_detalle_usd);
+        if (bloqueUsd != null) {
+            boolean enDolares = pedido.montoUsd != null && pedido.tasaCambio != null;
+            bloqueUsd.setVisibility(enDolares ? View.VISIBLE : View.GONE);
+            if (enDolares) {
+                ((TextView) vista.findViewById(R.id.tv_detalle_usd)).setText(compraEnDolares(pedido));
+            }
+        }
         ((TextView) vista.findViewById(R.id.tv_detalle_venta)).setText(moneda(pedido.getTotalGeneral()));
         ((TextView) vista.findViewById(R.id.tv_detalle_ganancia)).setText(moneda(pedido.getGanancia()));
 
@@ -71,7 +79,23 @@ public final class DetallePedido {
             bloqueNotas.setVisibility(notas.isEmpty() ? View.GONE : View.VISIBLE);
             ((TextView) vista.findViewById(R.id.tv_detalle_notas)).setText(notas);
         }
+
+        // Foto del recibo: miniatura que abre la imagen completa
+        View bloqueRecibo = vista.findViewById(R.id.layout_detalle_recibo);
+        if (bloqueRecibo != null) {
+            android.widget.ImageView foto = vista.findViewById(R.id.iv_detalle_recibo);
+            int lado = Math.round(320 * context.getResources().getDisplayMetrics().density);
+            boolean tieneFoto = Recibos.mostrarMiniatura(foto, pedido.fotoRecibo, lado);
+            bloqueRecibo.setVisibility(tieneFoto ? View.VISIBLE : View.GONE);
+            foto.setOnClickListener(v -> Recibos.abrir(context, pedido.fotoRecibo));
+        }
         actualizarPagos(vista, pedido);
+    }
+
+    /** "US$ 25.00 × 58.50" para un pedido comprado en dólares. */
+    public static String compraEnDolares(@NonNull Pedido pedido) {
+        if (pedido.montoUsd == null || pedido.tasaCambio == null) return "";
+        return String.format(Locale.getDefault(), "US$ %,.2f × %,.2f", pedido.montoUsd, pedido.tasaCambio);
     }
 
     /** Actualiza abonado, saldo y estado (tras registrar o eliminar un abono). */

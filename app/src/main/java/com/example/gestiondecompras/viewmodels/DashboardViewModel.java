@@ -34,6 +34,9 @@ public class DashboardViewModel extends AndroidViewModel {
         db = AppDatabase.getInstance(application);
         executorService = Executors.newSingleThreadExecutor();
         loadDashboardData();
+        // Una vez por apertura: borra las fotos de recibos que ya no pertenecen a ningún pedido
+        executorService.execute(() -> com.example.gestiondecompras.utils.Recibos.limpiarHuerfanos(
+                application, new java.util.HashSet<>(db.pedidoDao().getFotosRecibo())));
     }
 
     public LiveData<DashboardRow> getDashboardData() {
@@ -77,6 +80,7 @@ public class DashboardViewModel extends AndroidViewModel {
             monthExpenses.postValue(gastos);
             monthIncome.postValue(ingresos);
             monthBalance.postValue(ingresos - gastos);
+            com.example.gestiondecompras.widgets.ResumenWidget.actualizar(getApplication());
         });
     }
 

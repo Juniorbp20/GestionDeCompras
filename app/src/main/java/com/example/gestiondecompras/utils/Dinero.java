@@ -69,4 +69,9 @@ public final class Dinero {
     public static double saldo(double total, double abonado) {
         return desdeCentavos(Math.max(0L, aCentavos(total) - aCentavos(abonado)));
     }
+
+    /** Convierte dólares a pesos con la tasa dada (RD$ por US$), redondeando al centavo. */
+    public static double convertir(double dolares, double tasa) {
+        return redondear(dolares * tasa);
+    }
 }

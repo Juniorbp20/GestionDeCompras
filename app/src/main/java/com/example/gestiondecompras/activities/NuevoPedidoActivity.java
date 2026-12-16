@@ -3,6 +3,7 @@ package com.example.gestiondecompras.activities;
 import com.example.gestiondecompras.utils.Dinero;
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -28,6 +29,8 @@ import com.example.gestiondecompras.models.Cliente;
 import com.example.gestiondecompras.models.Pedido;
 import com.example.gestiondecompras.models.Tarjeta;
 import com.example.gestiondecompras.models.Tienda;
+import com.example.gestiondecompras.utils.HojaAcciones;
+import com.example.gestiondecompras.utils.Recibos;
 import com.example.gestiondecompras.viewmodels.NuevoPedidoViewModel;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -39,6 +42,8 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class NuevoPedidoActivity extends AppCompatActivity {
 
@@ -50,12 +55,18 @@ public class NuevoPedidoActivity extends AppCompatActivity {
     private double originalMonto = 0; // Guardamos el monto original para ediciones
     private double totalAbonadoOriginal = 0;
     private String estadoOriginal = Pedido.ESTADO_PENDIENTE;
-    /** Pedido cargado al editar: conserva los campos que este formulario no muestra. */
-    @Nullable private Pedido pedidoOriginal;
     private Cliente selectedCliente;
     private Tienda selectedTienda;
     private Tarjeta selectedTarjeta;
     private boolean fechaEntregaElegida = false;
+    /** Nombre del archivo de la foto del recibo (en files/recibos), o null si no tiene. */
+    @Nullable private String fotoRecibo;
+    private boolean fotoRestaurada = false;
+    private final ExecutorService ejecutorFotos = Executors.newSingleThreadExecutor();
+
+    private static final String ESTADO_FOTO = "foto_recibo";
+    private static final String PREFS = "settings";
+    private static final String PREF_ULTIMA_TASA = "ultima_tasa_cambio";
 
     /** Ids que deben seleccionarse en cuanto llegue (o se recargue) la lista correspondiente. */
     private Long clientePendiente;
@@ -87,6 +98,26 @@ public class NuevoPedidoActivity extends AppCompatActivity {
                 viewModel.recargarListas();
             });
 
+    private final ActivityResultLauncher<Uri> lanzadorCamara = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), exito -> {
+                if (Boolean.TRUE.equals(exito)) {
+                    procesarFoto(Recibos.uriTemporalCamara(this), true);
+                } else {
+                    Recibos.borrarTemporalCamara(this);
+                }
+            });
+
+    private final ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest> lanzadorGaleria =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) procesarFoto(uri, false);
+            });
+
+    private final TextWatcher dolaresWatcher = new TextWatcher() {
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(Editable s) { actualizarMontoDesdeDolares(); }
+    };
+
     private final TextWatcher totalWatcher = new TextWatcher() {
         @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
         @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -107,6 +138,13 @@ public class NuevoPedidoActivity extends AppCompatActivity {
         setupSaveButton();
         setupInputWatchers();
         setupMetodoPago();
+        setupDolares();
+        setupRecibo();
+        if (savedInstanceState != null && savedInstanceState.containsKey(ESTADO_FOTO)) {
+            fotoRecibo = savedInstanceState.getString(ESTADO_FOTO);
+            fotoRestaurada = true;
+            mostrarFotoRecibo();
+        }
         updateTotalGeneral();
 
         if (getIntent().hasExtra("pedido_id")) {
@@ -117,6 +155,18 @@ public class NuevoPedidoActivity extends AppCompatActivity {
         } else {
             binding.etFechaRegistro.setText(formatoFecha(fechaRegistro));
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(ESTADO_FOTO, fotoRecibo);
+    }
+
+    @Override
+    protected void onDestroy() {
+        ejecutorFotos.shutdown();
+        super.onDestroy();
     }
 
     private void setupToolbar() {
@@ -269,6 +319,118 @@ public class NuevoPedidoActivity extends AppCompatActivity {
         return metodo.isEmpty() ? Abono.METODO_EFECTIVO : metodo;
     }
 
+    // ===== Compra en dólares =====
+
+    private void setupDolares() {
+        binding.switchDolares.setOnCheckedChangeListener((boton, activo) -> {
+            binding.layoutDolares.setVisibility(activo ? View.VISIBLE : View.GONE);
+            binding.etMontoCompra.setEnabled(!activo);
+            if (activo) {
+                if (texto(binding.etTasa).isEmpty()) {
+                    String ultima = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_ULTIMA_TASA, "");
+                    binding.etTasa.setText(ultima);
+                }
+                actualizarMontoDesdeDolares();
+                binding.etMontoUsd.requestFocus();
+            } else {
+                binding.tilMonto.setHelperText(null);
+                binding.tilMontoUsd.setError(null);
+                binding.tilTasa.setError(null);
+            }
+        });
+        binding.etMontoUsd.addTextChangedListener(dolaresWatcher);
+        binding.etTasa.addTextChangedListener(dolaresWatcher);
+    }
+
+    /** Con la compra en dólares activa, calcula el costo en RD$ (US$ × tasa). */
+    private void actualizarMontoDesdeDolares() {
+        if (!binding.switchDolares.isChecked()) return;
+        Double usd = numero(binding.etMontoUsd);
+        Double tasa = numero(binding.etTasa);
+        if (usd != null) binding.tilMontoUsd.setError(null);
+        if (tasa != null) binding.tilTasa.setError(null);
+        if (usd == null || tasa == null) {
+            binding.etMontoCompra.setText("");
+            binding.tilMonto.setHelperText(getString(R.string.pedido_monto_calculado_vacio));
+            return;
+        }
+        double pesos = Dinero.convertir(usd, tasa);
+        binding.etMontoCompra.setText(String.format(Locale.US, "%.2f", pesos));
+        binding.tilMonto.setHelperText(getString(R.string.pedido_monto_calculado,
+                String.format(Locale.getDefault(), "%,.2f", usd),
+                String.format(Locale.getDefault(), "%,.2f", tasa)));
+    }
+
+    private static String texto(EditText campo) {
+        return campo.getText() != null ? campo.getText().toString().trim() : "";
+    }
+
+    /** Número positivo escrito en el campo, o null si está vacío o no es válido. */
+    @Nullable
+    private static Double numero(EditText campo) {
+        try {
+            double valor = Double.parseDouble(texto(campo));
+            return valor > 0 && !Double.isInfinite(valor) ? valor : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // ===== Foto del recibo =====
+
+    private void setupRecibo() {
+        binding.btnAdjuntarRecibo.setOnClickListener(v -> elegirOrigenFoto());
+        binding.ivRecibo.setOnClickListener(v -> Recibos.abrir(this, fotoRecibo));
+        binding.btnQuitarRecibo.setOnClickListener(v -> {
+            fotoRecibo = null;
+            mostrarFotoRecibo();
+        });
+    }
+
+    private void elegirOrigenFoto() {
+        HojaAcciones.de(this, getString(R.string.recibo_adjuntar))
+                .accion(R.drawable.ic_photo_camera, R.string.recibo_tomar_foto, () -> {
+                    try {
+                        lanzadorCamara.launch(Recibos.uriTemporalCamara(this));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        Toast.makeText(this, R.string.no_app_disponible, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .accion(R.drawable.ic_image, R.string.recibo_elegir_galeria, () ->
+                        lanzadorGaleria.launch(new androidx.activity.result.PickVisualMediaRequest.Builder()
+                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                .build()))
+                .mostrar();
+    }
+
+    /** Reduce y guarda la foto elegida en segundo plano; luego la muestra en el formulario. */
+    private void procesarFoto(Uri origen, boolean esTemporal) {
+        binding.btnAdjuntarRecibo.setEnabled(false);
+        ejecutorFotos.execute(() -> {
+            String nombre = Recibos.guardar(getApplicationContext(), origen);
+            if (esTemporal) Recibos.borrarTemporalCamara(getApplicationContext());
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                binding.btnAdjuntarRecibo.setEnabled(true);
+                if (nombre == null) {
+                    Toast.makeText(this, R.string.recibo_error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                fotoRecibo = nombre;
+                mostrarFotoRecibo();
+            });
+        });
+    }
+
+    private void mostrarFotoRecibo() {
+        int lado = Math.round(64 * getResources().getDisplayMetrics().density);
+        boolean tiene = fotoRecibo != null && Recibos.mostrarMiniatura(binding.ivRecibo, fotoRecibo, lado);
+        if (!tiene) binding.ivRecibo.setImageDrawable(null);
+        binding.ivRecibo.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnQuitarRecibo.setVisibility(tiene ? View.VISIBLE : View.GONE);
+        binding.btnAdjuntarRecibo.setText(tiene ? R.string.recibo_cambiar : R.string.recibo_adjuntar);
+    }
+
     private void setupDatePickers() {
         binding.btnFechaRegistro.setOnClickListener(v -> showDatePickerDialog(fechaRegistro, binding.etFechaRegistro, false));
         binding.btnFechaRegistro.setEndIconOnClickListener(v -> showDatePickerDialog(fechaRegistro, binding.etFechaRegistro, false));
@@ -365,7 +527,6 @@ public class NuevoPedidoActivity extends AppCompatActivity {
                 originalMonto = pedido.getMontoCompra(); // Guardar para validar cambios
                 totalAbonadoOriginal = pedido.getTotalAbonado();
                 estadoOriginal = pedido.getEstado();
-                pedidoOriginal = pedido;
                 binding.etMontoCompra.setText(String.valueOf(pedido.getMontoCompra()));
 
                 binding.rbGananciaFija.setChecked(true);
@@ -373,6 +534,15 @@ public class NuevoPedidoActivity extends AppCompatActivity {
                 binding.etNotas.setText(pedido.getNotas());
                 binding.etArticulo.setText(pedido.getArticulo());
                 binding.etRastreo.setText(pedido.getRastreo());
+                if (pedido.montoUsd != null && pedido.tasaCambio != null) {
+                    binding.etMontoUsd.setText(String.format(Locale.US, "%.2f", pedido.montoUsd));
+                    binding.etTasa.setText(formatoTasa(pedido.tasaCambio));
+                    binding.switchDolares.setChecked(true);
+                }
+                if (!fotoRestaurada) {
+                    fotoRecibo = pedido.fotoRecibo;
+                    mostrarFotoRecibo();
+                }
 
                 binding.layoutAbonoInicial.setVisibility(View.GONE);
                 binding.tilMetodoAbono.setVisibility(View.GONE);
@@ -400,6 +570,11 @@ public class NuevoPedidoActivity extends AppCompatActivity {
                 selectDropdownItem(binding.spinnerTarjeta, pedido.tarjetaId);
             }
         });
+    }
+
+    /** Tasa sin ceros sobrantes (58.5, 58.125). */
+    private static String formatoTasa(double tasa) {
+        return new java.math.BigDecimal(String.valueOf(tasa)).stripTrailingZeros().toPlainString();
     }
 
     private void selectDropdownItem(android.widget.AutoCompleteTextView field, Long id) {
@@ -433,6 +608,16 @@ public class NuevoPedidoActivity extends AppCompatActivity {
         Cliente cliente = selectedCliente;
         Tienda tienda = selectedTienda;
         Tarjeta tarjeta = selectedTarjeta;
+
+        boolean enDolares = binding.switchDolares.isChecked();
+        Double montoUsd = enDolares ? numero(binding.etMontoUsd) : null;
+        Double tasa = enDolares ? numero(binding.etTasa) : null;
+        if (enDolares) {
+            binding.tilMontoUsd.setError(montoUsd == null ? getString(R.string.pedido_usd_requerido) : null);
+            binding.tilTasa.setError(tasa == null ? getString(R.string.pedido_tasa_requerida) : null);
+            if (montoUsd == null || tasa == null) return;
+            binding.etMontoCompra.setText(String.format(Locale.US, "%.2f", Dinero.convertir(montoUsd, tasa)));
+        }
 
         String montoTexto = Objects.requireNonNull(binding.etMontoCompra.getText()).toString().trim();
         String gananciaTexto = Objects.requireNonNull(binding.etGanancia.getText()).toString().trim();
@@ -514,11 +699,17 @@ public class NuevoPedidoActivity extends AppCompatActivity {
         // Sin fecha de entrega elegida se usa la de compra
         pedido.fechaEntregaEpoch = fechaEntregaElegida ? fechaEntrega.getTimeInMillis() : fechaRegistro.getTimeInMillis();
         pedido.notas = Objects.requireNonNull(binding.etNotas.getText()).toString().trim();
-        if (pedidoOriginal != null) {
-            pedido.montoUsd = pedidoOriginal.montoUsd;
-            pedido.tasaCambio = pedidoOriginal.tasaCambio;
-            pedido.fotoRecibo = pedidoOriginal.fotoRecibo;
+        if (enDolares) {
+            pedido.montoUsd = Dinero.redondear(montoUsd);
+            pedido.tasaCambio = tasa;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(PREF_ULTIMA_TASA, formatoTasa(tasa)).apply();
+        } else {
+            pedido.montoUsd = null;
+            pedido.tasaCambio = null;
         }
+        // La foto anterior que se quite o reemplace se borra sola al abrir la app
+        pedido.fotoRecibo = fotoRecibo;
         pedido.articulo = textoOpcional(binding.etArticulo);
         pedido.rastreo = textoOpcional(binding.etRastreo);
 

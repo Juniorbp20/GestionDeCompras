@@ -52,6 +52,13 @@ public class TarjetasActivity extends AppCompatActivity implements TarjetasAdapt
         viewModel.loadTarjetas();
     }
 
+    @Override
+    protected void onStop() {
+        // El widget muestra el próximo pago de tarjeta
+        com.example.gestiondecompras.widgets.ResumenWidget.actualizar(this);
+        super.onStop();
+    }
+
     private void setupRecyclerView() {
         binding.rvTarjetas.setLayoutManager(new LinearLayoutManager(this));
         adapter = new TarjetasAdapter(this);

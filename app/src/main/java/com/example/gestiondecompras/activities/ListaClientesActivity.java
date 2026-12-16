@@ -17,7 +17,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.gestiondecompras.R;
+import com.example.gestiondecompras.database.AppDatabase;
 import com.example.gestiondecompras.utils.ContactoUtils;
+import com.example.gestiondecompras.utils.DetallePedido;
+import com.example.gestiondecompras.utils.EstadoCuenta;
 import com.example.gestiondecompras.utils.HojaAcciones;
 import com.example.gestiondecompras.utils.NavegacionInferior;
 import com.example.gestiondecompras.models.Cliente;
@@ -29,12 +32,15 @@ import com.example.gestiondecompras.viewmodels.ListaClientesViewModel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class ListaClientesActivity extends AppCompatActivity implements ClientesAdapter.OnClienteClickListener {
 
     private ActivityListaClientesBinding binding;
     private ListaClientesViewModel viewModel;
     private ClientesAdapter adapter;
+    private final ExecutorService ejecutor = Executors.newSingleThreadExecutor();
 
     private final List<Cliente> fuente = new ArrayList<>();
     private final List<Cliente> visibles = new ArrayList<>();
@@ -62,6 +68,12 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
 
         NavegacionInferior.configurar(this, binding.bottomNav, R.id.tab_clientes,
                 () -> binding.rvClientes.smoothScrollToPosition(0));
+    }
+
+    @Override
+    protected void onDestroy() {
+        ejecutor.shutdown();
+        super.onDestroy();
     }
 
     @Override
@@ -168,6 +180,7 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
         HojaAcciones hoja = HojaAcciones.de(this, nombreCompleto)
                 .subtitulo(tieneTelefono ? cliente.telefono : cliente.email)
                 .accion(R.drawable.ic_list, R.string.clientes_ver_pedidos, () -> onClienteClick(cliente))
+                .accion(R.drawable.ic_receipt, R.string.estado_cuenta_titulo, () -> mostrarEstadoCuenta(cliente))
                 .accion(R.drawable.ic_edit, R.string.accion_editar, () -> {
                     Intent intent = new Intent(this, NuevoClienteActivity.class);
                     intent.putExtra(NuevoClienteActivity.EXTRA_CLIENTE_ID, cliente.id);
@@ -179,6 +192,38 @@ public class ListaClientesActivity extends AppCompatActivity implements Clientes
         }
         hoja.peligrosa(R.drawable.ic_delete, R.string.accion_eliminar, () -> confirmarEliminarCliente(cliente))
             .mostrar();
+    }
+
+    /** Calcula el estado de cuenta del cliente y ofrece enviarlo por WhatsApp, como texto o en PDF. */
+    private void mostrarEstadoCuenta(Cliente cliente) {
+        AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+        ejecutor.execute(() -> {
+            EstadoCuenta.Datos datos = EstadoCuenta.cargar(db, cliente);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (datos.estaAlDia()) {
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.estado_cuenta_titulo)
+                            .setMessage(getString(R.string.estado_cuenta_al_dia, datos.nombreCliente))
+                            .setPositiveButton(R.string.accion_cerrar, null)
+                            .show();
+                    return;
+                }
+                String subtitulo = getResources().getQuantityString(R.plurals.estado_cuenta_resumen,
+                        datos.pedidos.size(), datos.pedidos.size(), DetallePedido.moneda(datos.saldoPendiente));
+                HojaAcciones hoja = HojaAcciones.de(this,
+                        getString(R.string.estado_cuenta_de, datos.nombreCliente)).subtitulo(subtitulo);
+                if (!ContactoUtils.numeroWhatsApp(datos.telefono).isEmpty()) {
+                    hoja.accion(R.drawable.ic_chat, R.string.estado_cuenta_whatsapp,
+                            () -> EstadoCuenta.enviarPorWhatsApp(this, datos));
+                }
+                hoja.accion(R.drawable.ic_share, R.string.estado_cuenta_texto,
+                                () -> EstadoCuenta.compartirTexto(this, datos))
+                        .accion(R.drawable.ic_export, R.string.estado_cuenta_pdf,
+                                () -> EstadoCuenta.compartirPdf(this, datos))
+                        .mostrar();
+            });
+        });
     }
 
     private void llamar(String telefono) {

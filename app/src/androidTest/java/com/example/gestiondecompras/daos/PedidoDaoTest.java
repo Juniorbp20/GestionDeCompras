@@ -331,6 +331,43 @@ public class PedidoDaoTest {
         assertEquals(1, dao.countAtrasados(inicio));
     }
 
+    @Test
+    public void pendientesDeCliente_excluyePagadosCanceladosYOtrosClientes() {
+        Cliente otro = new Cliente();
+        otro.nombre = "Luis";
+        long otroId = db.clienteDao().insert(otro);
+
+        long pendiente = dao.insert(nuevoPedido(Pedido.ESTADO_PENDIENTE, "Ana", 100.0, null));
+        long enCamino = dao.insert(nuevoPedido(Pedido.ESTADO_EN_CAMINO, "Ana", 200.0, null));
+        dao.insert(nuevoPedido(Pedido.ESTADO_PAGADO, "Ana", 300.0, null));
+        dao.insert(nuevoPedido(Pedido.ESTADO_CANCELADO, "Ana", 400.0, null));
+        Pedido deOtro = nuevoPedido(Pedido.ESTADO_PENDIENTE, "Luis", 500.0, null);
+        deOtro.clienteId = otroId;
+        dao.insert(deOtro);
+
+        List<Pedido> resultado = dao.getPedidosPendientesDeCliente(clienteId);
+        assertEquals(2, resultado.size());
+        assertEquals(pendiente, resultado.get(0).getId());
+        assertEquals(enCamino, resultado.get(1).getId());
+    }
+
+    @Test
+    public void compraEnDolaresYFotoRecibo_seGuardanYSeListanLasFotos() {
+        Pedido p = nuevoPedido(Pedido.ESTADO_PENDIENTE, "Ana", 1462.5, null);
+        p.montoUsd = 25.0;
+        p.tasaCambio = 58.5;
+        p.fotoRecibo = "recibo_1.jpg";
+        long id = dao.insert(p);
+        dao.insert(nuevoPedido(Pedido.ESTADO_PENDIENTE, "Ana", 100.0, null));
+
+        Pedido leido = dao.getPedidoById(id);
+        assertEquals(25.0, leido.montoUsd, 0.0);
+        assertEquals(58.5, leido.tasaCambio, 0.0);
+        List<String> fotos = dao.getFotosRecibo();
+        assertEquals(1, fotos.size());
+        assertEquals("recibo_1.jpg", fotos.get(0));
+    }
+
     private long inicioDelDia(Calendar fecha) {
         Calendar inicio = (Calendar) fecha.clone();
         inicio.set(Calendar.HOUR_OF_DAY, 0);
