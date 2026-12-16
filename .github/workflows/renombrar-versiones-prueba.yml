@@ -28,6 +28,10 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Las etiquetas nuevas se crean a través de la API de releases (igual que en la
+          # publicación normal): el token del workflow no puede crear refs directamente en
+          # commits que contienen archivos de .github/workflows.
+          PENDIENTES=()
           renombrar() {
             local viejo="$1" nuevo="$2"
             local sha
@@ -35,19 +39,31 @@ jobs:
               echo "· $viejo no existe (ya renombrada): se omite"
               return 0
             fi
-            if ! gh api "repos/$REPO/git/ref/tags/$nuevo" >/dev/null 2>&1; then
-              gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$nuevo" -f sha="$sha" >/dev/null
-            fi
+            local nombre="Versión de prueba $nuevo (antes $viejo)"
             local rid
             rid="$(gh api "repos/$REPO/releases/tags/$viejo" --jq .id 2>/dev/null || true)"
             if [[ -n "$rid" ]]; then
               gh api -X PATCH "repos/$REPO/releases/$rid" \
-                -f tag_name="$nuevo" \
-                -f name="Versión de prueba $nuevo (antes $viejo)" \
+                -f tag_name="$nuevo" -f target_commitish="$sha" -f name="$nombre" \
+                -F prerelease=true -f make_latest=false >/dev/null
+            elif ! gh api "repos/$REPO/git/ref/tags/$nuevo" >/dev/null 2>&1; then
+              # Etiqueta sin release: se crea una pre-release para conservarla con el nombre nuevo
+              gh api -X POST "repos/$REPO/releases" \
+                -f tag_name="$nuevo" -f target_commitish="$sha" -f name="$nombre" \
+                -f body="Etiqueta de prueba $viejo (sin APK publicado)." \
                 -F prerelease=true -f make_latest=false >/dev/null
             fi
-            gh api -X DELETE "repos/$REPO/git/refs/tags/$viejo"
-            echo "✓ $viejo → $nuevo${rid:+ (release $rid)}"
+            if ! gh api "repos/$REPO/git/ref/tags/$nuevo" >/dev/null 2>&1; then
+              echo "::error::No se creó la etiqueta $nuevo; $viejo se conserva."
+              PENDIENTES+=("$viejo")
+              return 0
+            fi
+            if gh api -X DELETE "repos/$REPO/git/refs/tags/$viejo" >/dev/null 2>&1; then
+              echo "✓ $viejo → $nuevo${rid:+ (release $rid)}"
+            else
+              echo "::warning::$nuevo creada, pero no se pudo borrar la etiqueta $viejo."
+              PENDIENTES+=("$viejo")
+            fi
           }
 
           for n in $(seq 0 21); do
@@ -57,4 +73,8 @@ jobs:
           renombrar "v2.1.1" "v0.2.3"
 
           echo
+          if (( ${#PENDIENTES[@]} > 0 )); then
+            echo "::error::Quedan etiquetas antiguas por borrar: ${PENDIENTES[*]} (bórralas en la página Tags del repositorio)."
+            exit 1
+          fi
           echo "Listo. La próxima publicación será la versión de producción v1.0.0."
