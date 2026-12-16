@@ -13,5 +13,9 @@
         <item>«Recordar pago por WhatsApp» envía también la imagen con lo que debe el cliente.</item>
         <item>Aviso inmediato al guardar un gasto que te acerca al límite de su presupuesto o lo supera.</item>
         <item>Foto del comprobante en los movimientos de Finanzas.</item>
+        <item>Registrar pago de un cliente: un solo pago se reparte entre sus pedidos pendientes, del más antiguo al más reciente (mantén pulsado el cliente).</item>
+        <item>Ganancia real del negocio en Reportes: ventas, costo, ganancia de los pedidos menos tus gastos.</item>
+        <item>Metas de ahorro y Deudas y préstamos, en el menú de Finanzas.</item>
+        <item>El reporte PDF incluye la ganancia del negocio, tus metas y tus deudas.</item>
     </string-array>
 </resources>
